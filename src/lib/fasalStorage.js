@@ -1,7 +1,7 @@
 import { createDemoFields } from './fasalData.js';
 
-const FIELDS_KEY = 'fasalloop_os_fields_v3';
-const ACTIVE_FIELD_KEY = 'fasalloop_os_active_field_v3';
+const FIELDS_KEY = 'fasalloop_os_fields_v4';
+const ACTIVE_FIELD_KEY = 'fasalloop_os_active_field_v4';
 
 export function loadFields() {
   try {

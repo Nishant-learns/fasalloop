@@ -44,26 +44,35 @@ export default function OverviewPage({ field, season, crop, daysSinceSowing, sea
     <div className="space-y-5">
       {/* 1. FIELD IDENTITY & CROP STATUS HEADER */}
       <section className="rounded-xl bg-ledger-forest text-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 text-ledger-goldBright font-semibold">
-                <MapPin className="w-3.5 h-3.5" /> {field.district} ({coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E)
-              </span>
-              <span className="text-white/40">·</span>
-              <span className="text-white/85">{crop.name} ({season.variety})</span>
-              <span className="text-white/40">·</span>
-              <span className="text-white/85">{field.areaKatha} Katha</span>
-              {field.isDemo && (
-                <span className="px-2 py-0.5 rounded bg-white/15 text-[11px] font-semibold">Demo Season</span>
-              )}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            {field.heroPhotoUrl && (
+              <img
+                src={field.heroPhotoUrl}
+                alt={field.name}
+                className="hidden sm:block w-32 h-22 object-cover rounded-lg border border-white/25 shrink-0"
+              />
+            )}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 text-ledger-goldBright font-semibold">
+                  <MapPin className="w-3.5 h-3.5" /> {field.district} ({coords.lat.toFixed(2)}°N, {coords.lon.toFixed(2)}°E)
+                </span>
+                <span className="text-white/40">·</span>
+                <span className="text-white/85">{crop.name} ({season.variety})</span>
+                <span className="text-white/40">·</span>
+                <span className="text-white/85">{field.areaKatha} Katha</span>
+                {field.isDemo && (
+                  <span className="px-2 py-0.5 rounded bg-white/15 text-[11px] font-semibold">Demo Season</span>
+                )}
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{field.name}</h1>
+              <p className="text-sm text-white/90">
+                Season: <strong>{season.label}</strong> · Sown <span className="font-mono">{season.sowingDate}</span> ·{' '}
+                <strong className="text-ledger-goldBright">Day {daysSinceSowing}</strong> · Active Stage:{' '}
+                <strong>{activeStage.name}</strong>
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{field.name}</h1>
-            <p className="text-sm text-white/90">
-              Season: <strong>{season.label}</strong> · Sown <span className="font-mono">{season.sowingDate}</span> ·{' '}
-              <strong className="text-ledger-goldBright">Day {daysSinceSowing}</strong> · Active Stage:{' '}
-              <strong>{activeStage.name}</strong>
-            </p>
           </div>
 
           <Link
