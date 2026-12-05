@@ -1,0 +1,12 @@
+{
+  "name": "FasalLoop — Your Field Has a Memory",
+  "short_name": "FasalLoop",
+  "description": "Multi-page AI crop journey, visual health follow-up loop, live weather advisory, expense ledger, and harvest economics.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5EE",
+  "theme_color": "#143325",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
