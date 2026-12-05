@@ -3,7 +3,7 @@
 [![CI Status](https://github.com/Nishant-learns/fasalloop/actions/workflows/ci.yml/badge.svg)](https://github.com/Nishant-learns/fasalloop/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-143325?style=flat-square)
 ![Vite](https://img.shields.io/badge/Vite-6-C98A12?style=flat-square)
-![Tests](https://img.shields.io/badge/Unit_Tests-11_Passing-15803D?style=flat-square)
+![Tests](https://img.shields.io/badge/Unit_Tests-12_Passing-15803D?style=flat-square)
 ![Offline](https://img.shields.io/badge/Offline_Ready-0_Kbps-1E4A36?style=flat-square)
 
 **Live Deployed Portal:** https://fasalloop.vercel.app  

@@ -15,7 +15,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { CROPS } from '../lib/crops.js';
+import { BIHAR_DISTRICTS, CROPS } from '../lib/crops.js';
 
 export default function AppShell({
   fields,
@@ -56,12 +56,12 @@ export default function AppShell({
   const stageRoute = `/fields/${activeField.id}/seasons/${activeSeason.id}/stages/${activeSeason.confirmedStageId}`;
 
   const navItems = [
-    { to: '/', label: 'Command Centre', icon: LayoutDashboard, end: true },
-    { to: stageRoute, label: 'Stage Workspace', icon: CalendarDays },
-    { to: '/health', label: 'Crop Health', icon: Stethoscope, badge: openHealthCount > 0 ? String(openHealthCount) : null },
-    { to: '/ledger', label: 'Cost Ledger', icon: Receipt, badge: `₹${Math.round((seasonTotalINR / 1000) * 10) / 10}k` },
-    { to: '/harvest', label: 'Harvest & Market', icon: Scale },
-    { to: '/advisory', label: 'Weather & News', icon: CloudSun },
+    { to: '/', label: 'Command Centre', mobileLabel: 'Overview', icon: LayoutDashboard, end: true },
+    { to: stageRoute, label: 'Stage Workspace', mobileLabel: 'Stage', icon: CalendarDays },
+    { to: '/health', label: 'Crop Health', mobileLabel: 'Health', icon: Stethoscope, badge: openHealthCount > 0 ? String(openHealthCount) : null },
+    { to: '/ledger', label: 'Cost Ledger', mobileLabel: 'Ledger', icon: Receipt, badge: `₹${Math.round((seasonTotalINR / 1000) * 10) / 10}k` },
+    { to: '/harvest', label: 'Harvest & Market', mobileLabel: 'Harvest', icon: Scale },
+    { to: '/advisory', label: 'Weather & News', mobileLabel: 'Weather', icon: CloudSun },
   ];
 
   const handleSubmitField = (e) => {
@@ -120,7 +120,7 @@ export default function AppShell({
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge && (
-                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-ledger-goldBright text-ledger-ink font-bold">
+                  <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-ledger-goldBright text-ledger-ink font-bold shrink-0">
                     {item.badge}
                   </span>
                 )}
@@ -130,12 +130,12 @@ export default function AppShell({
         </nav>
 
         <div className="p-4 m-3 rounded-xl bg-white/10 border border-white/15 space-y-1.5 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-ledger-goldBright flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5" />
-              {weather?.locationLabel || activeField.district}
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-ledger-goldBright flex items-center gap-1 min-w-0">
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{weather?.locationLabel || activeField.district}</span>
             </span>
-            <button type="button" onClick={onRequestGps} className="text-[11px] underline text-white/80 hover:text-white">
+            <button type="button" onClick={onRequestGps} className="text-[11px] underline text-white/80 hover:text-white shrink-0">
               {weatherLoading ? 'Locating...' : 'GPS'}
             </button>
           </div>
@@ -144,7 +144,7 @@ export default function AppShell({
               <p className="text-base font-bold font-mono tabular-nums">
                 {weather.current.temperature_2m}°C · {weather.current.relative_humidity_2m}% RH
               </p>
-              <p className="text-[11px] text-white/80">{weather.windows?.sprayWindow?.label}</p>
+              <p className="text-[11px] text-white/80 leading-snug">{weather.windows?.sprayWindow?.label}</p>
             </>
           ) : (
             <p className="text-[11px] text-white/75">{isOfflineEffective ? 'Offline mode' : 'Loading weather...'}</p>
@@ -152,11 +152,11 @@ export default function AppShell({
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-24 lg:pb-0">
         <header className="sticky top-0 z-30 bg-ledger-surface/95 backdrop-blur border-b border-ledger-border no-print">
           <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="lg:hidden flex items-center gap-2 mr-1">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <div className="lg:hidden flex items-center gap-2 mr-1 shrink-0">
                 <div className="w-7 h-7 rounded bg-ledger-forest text-white flex items-center justify-center">
                   <Sprout className="w-4 h-4 text-ledger-goldBright" />
                 </div>
@@ -167,7 +167,7 @@ export default function AppShell({
                 aria-label="Select active field"
                 value={activeField.id}
                 onChange={(e) => onSelectField(e.target.value)}
-                className="rounded-lg border border-ledger-border bg-ledger-bg px-2.5 py-1.5 text-xs sm:text-sm font-bold text-ledger-ink min-h-[38px]"
+                className="max-w-[180px] sm:max-w-[280px] truncate rounded-lg border border-ledger-border bg-ledger-bg px-2.5 py-1.5 text-xs sm:text-sm font-bold text-ledger-ink min-h-[38px]"
               >
                 {fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
@@ -176,13 +176,13 @@ export default function AppShell({
                 type="button"
                 aria-expanded={showNewFieldForm}
                 onClick={() => setShowNewFieldForm((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ledger-forest text-white text-xs font-semibold hover:bg-ledger-forestSoft min-h-[38px]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ledger-forest text-white text-xs font-semibold hover:bg-ledger-forestSoft min-h-[38px] shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" /> New Field
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onToggleSimulateOffline}
@@ -232,7 +232,7 @@ export default function AppShell({
 
           {showNewFieldForm && (
             <div className="border-t border-ledger-border bg-ledger-bg px-4 py-3">
-              <form onSubmit={handleSubmitField} className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
+              <form onSubmit={handleSubmitField} className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 items-end">
                 <div className="lg:col-span-2">
                   <label className="block text-[11px] font-semibold mb-1">Field Name</label>
                   <input
@@ -241,11 +241,11 @@ export default function AppShell({
                     value={nfName}
                     onChange={(e) => setNfName(e.target.value)}
                     placeholder="e.g., Field 02 — North Wheat Plot"
-                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs"
+                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs min-h-[38px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1">Crop (Unique Lifecycle)</label>
+                  <label className="block text-[11px] font-semibold mb-1">Crop</label>
                   <select
                     value={nfCropId}
                     onChange={(e) => {
@@ -253,19 +253,41 @@ export default function AppShell({
                       setNfCropId(e.target.value);
                       if (c) setNfDistrict(c.majorDistricts[0]);
                     }}
-                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs"
+                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs min-h-[38px]"
                   >
                     {Object.values(CROPS).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1">Variety</label>
-                  <input
-                    type="text"
-                    value={nfVariety}
-                    onChange={(e) => setNfVariety(e.target.value)}
-                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs"
-                  />
+                  <label className="block text-[11px] font-semibold mb-1">District</label>
+                  <select
+                    value={nfDistrict}
+                    onChange={(e) => setNfDistrict(e.target.value)}
+                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs min-h-[38px]"
+                  >
+                    {Object.keys(BIHAR_DISTRICTS).map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Katha &amp; Variety</label>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      min="1"
+                      max="500"
+                      value={nfAreaKatha}
+                      onChange={(e) => setNfAreaKatha(e.target.value)}
+                      aria-label="Area in Katha"
+                      className="w-16 rounded-lg border border-ledger-border bg-white px-2 py-2 text-xs font-mono min-h-[38px]"
+                    />
+                    <input
+                      type="text"
+                      value={nfVariety}
+                      onChange={(e) => setNfVariety(e.target.value)}
+                      aria-label="Crop variety"
+                      className="flex-1 min-w-0 rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs min-h-[38px]"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold mb-1">Sowing Date</label>
@@ -273,10 +295,10 @@ export default function AppShell({
                     type="date"
                     value={nfSowingDate}
                     onChange={(e) => setNfSowingDate(e.target.value)}
-                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs"
+                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs min-h-[38px]"
                   />
                 </div>
-                <button type="submit" className="px-3 py-2 rounded-lg bg-ledger-forest text-white text-xs font-bold min-h-[36px]">
+                <button type="submit" className="px-3 py-2 rounded-lg bg-ledger-forest text-white text-xs font-bold min-h-[38px]">
                   Create Field
                 </button>
               </form>
@@ -294,7 +316,11 @@ export default function AppShell({
         </footer>
       </div>
 
-      <nav aria-label="Mobile navigation" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ledger-border grid grid-cols-6 no-print">
+      <nav
+        aria-label="Mobile navigation"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ledger-border grid grid-cols-6 no-print"
+      >
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -303,13 +329,13 @@ export default function AppShell({
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center py-2 px-1 text-[10px] font-semibold min-h-[54px] ${
+                `flex flex-col items-center justify-center py-2 px-1 text-[11px] leading-tight font-semibold min-h-[54px] ${
                   isActive ? 'text-ledger-forest bg-ledger-bg' : 'text-ledger-muted'
                 }`
               }
             >
-              <Icon className="w-4 h-4 mb-0.5" />
-              <span className="truncate max-w-full">{item.label.split(' ')[0]}</span>
+              <Icon className="w-4 h-4 mb-0.5 shrink-0" />
+              <span className="truncate max-w-full">{item.mobileLabel}</span>
             </NavLink>
           );
         })}

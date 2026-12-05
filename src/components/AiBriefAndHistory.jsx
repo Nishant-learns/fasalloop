@@ -126,6 +126,14 @@ export default function AiBriefAndHistory({
                 </ul>
               </div>
             </div>
+            {brief.storageAndRiskPlan?.length > 0 && (
+              <div className="p-3 rounded-lg border bg-white space-y-1">
+                <p className="font-bold">Storage &amp; Holding Plan</p>
+                <ul className="list-disc pl-4 text-ledger-muted space-y-1">
+                  {brief.storageAndRiskPlan.map((x, i) => <li key={i}>{x}</li>)}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </div>

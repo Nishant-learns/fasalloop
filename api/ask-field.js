@@ -1,4 +1,5 @@
 import { callGeminiJson } from './_gemini.js';
+import { sanitizeText } from './_security.js';
 
 const SYSTEM_PROMPT = `You are FasalLoop's Field-Memory Agronomic & Decision Assistant for farmers in Bihar, India.
 Unlike a generic chatbot, you receive the COMPLETE living memory of the farmer's field: crop, sowing age (DAS), confirmed stage, recent dated events, open health cases, total season expenses, and live local weather conditions.
@@ -22,14 +23,15 @@ export default async function handler(req, res) {
 
   try {
     const { question = '', fieldContext = {}, weatherSummary = null, chatHistory = [] } = req.body || {};
-    if (!question.trim()) {
+    const cleanQuestion = sanitizeText(question, 1000);
+    if (!cleanQuestion) {
       return res.status(400).json({ error: 'Ask a question about this field first.' });
     }
 
     const recentTurns = Array.isArray(chatHistory)
       ? chatHistory
           .slice(-4)
-          .map((m) => `${m.role === 'user' ? 'Farmer' : 'Sahayak'}: ${String(m.text || '').slice(0, 260)}`)
+          .map((m) => `${m.role === 'user' ? 'Farmer' : 'Sahayak'}: ${sanitizeText(m.text, 260)}`)
           .join('\n')
       : '';
 
@@ -37,7 +39,7 @@ export default async function handler(req, res) {
       `Field Context:\n${JSON.stringify(fieldContext, null, 2)}`,
       weatherSummary ? `Live Local Weather:\n${JSON.stringify(weatherSummary, null, 2)}` : 'Live weather: unavailable',
       recentTurns ? `Recent Conversation:\n${recentTurns}` : null,
-      `Farmer Question:\n"""${question.trim()}"""`,
+      `Farmer Question:\n"""${cleanQuestion}"""`,
     ]
       .filter(Boolean)
       .join('\n\n');

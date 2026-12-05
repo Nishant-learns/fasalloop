@@ -411,16 +411,22 @@ export default function FloatingAskAi({
 
       {/* Floating WhatsApp-like Chat Interface */}
       {isOpen && (
-        <section
-          role="dialog"
-          aria-modal="false"
-          aria-label="FasalLoop Field Sahayak Assistant"
-          className={`fixed z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl border border-[#075E54]/25 bg-[#EFEAE2] transition-all ${
-            isExpanded
-              ? 'inset-x-2 bottom-[66px] top-14 sm:inset-auto sm:right-5 sm:bottom-5 sm:w-[min(560px,calc(100vw-2.5rem))] sm:h-[min(680px,calc(100dvh-3.5rem))]'
-              : 'inset-x-2 bottom-[66px] top-16 sm:inset-auto sm:right-5 sm:bottom-5 sm:w-[min(410px,calc(100vw-2.5rem))] sm:h-[min(600px,calc(100dvh-4rem))]'
-          }`}
-        >
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setIsOpen(false)}
+            className="sm:hidden fixed inset-0 z-40 bg-black/25 backdrop-blur-[1px]"
+          />
+          <section
+            role="dialog"
+            aria-modal="false"
+            aria-label="FasalLoop Field Sahayak Assistant"
+            className={`fixed z-50 flex flex-col overflow-hidden rounded-2xl shadow-2xl border border-[#075E54]/25 bg-[#EFEAE2] transition-all ${
+              isExpanded
+                ? 'inset-x-2 bottom-[66px] top-3 sm:inset-auto sm:right-5 sm:bottom-5 sm:w-[min(560px,calc(100vw-2.5rem))] sm:h-[min(680px,calc(100dvh-3.5rem))]'
+                : 'inset-x-2 bottom-[66px] top-3 sm:inset-auto sm:right-5 sm:bottom-5 sm:w-[min(410px,calc(100vw-2.5rem))] sm:h-[min(600px,calc(100dvh-4rem))]'
+            }`}
+          >
           {/* WhatsApp Header */}
           <header className="bg-[#075E54] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 shadow-sm">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -632,6 +638,7 @@ export default function FloatingAskAi({
             </button>
           </form>
         </section>
+        </>
       )}
     </div>
   );

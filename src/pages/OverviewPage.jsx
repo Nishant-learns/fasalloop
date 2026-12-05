@@ -163,7 +163,7 @@ export default function OverviewPage({ field, season, crop, daysSinceSowing, sea
                 to={`/fields/${field.id}/seasons/${season.id}/stages/${activeStage.id}#sec-tasks`}
                 className="block p-3.5 rounded-xl border border-ledger-gold/40 bg-ledger-goldBg/40 hover:border-ledger-forest transition space-y-1"
               >
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                   <span className="font-bold text-ledger-terracotta">{t.priority} Priority · {t.dueWindow}</span>
                   <span className="text-ledger-muted">{t.sourceLabel}</span>
                 </div>
@@ -173,10 +173,10 @@ export default function OverviewPage({ field, season, crop, daysSinceSowing, sea
             ))}
 
             {openSavedTasks.slice(0, 2).map((t) => (
-              <div key={t.id} className="p-3 rounded-xl border border-ledger-border bg-white text-xs flex justify-between gap-2">
-                <div>
-                  <p className="font-bold text-ledger-ink">{t.title}</p>
-                  <p className="text-ledger-muted">{t.why}</p>
+              <div key={t.id} className="p-3 rounded-xl border border-ledger-border bg-white text-xs flex flex-wrap justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-ledger-ink break-words">{t.title}</p>
+                  <p className="text-ledger-muted break-words">{t.why}</p>
                 </div>
                 <span className="font-semibold text-ledger-forest shrink-0">{t.dueWindow}</span>
               </div>
@@ -185,11 +185,11 @@ export default function OverviewPage({ field, season, crop, daysSinceSowing, sea
         </section>
 
         <section className="lg:col-span-5 bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-ledger-ink flex items-center gap-1.5">
-              <CloudSun className="w-4 h-4 text-ledger-forest" /> Environmental Intelligence
+              <CloudSun className="w-4 h-4 text-ledger-forest shrink-0" /> Environmental Intelligence
             </h2>
-            <Link to="/advisory" className="text-xs font-semibold text-ledger-forest hover:underline">
+            <Link to="/advisory" className="text-xs font-semibold text-ledger-forest hover:underline shrink-0">
               7-Day &amp; News →
             </Link>
           </div>
@@ -226,7 +226,7 @@ export default function OverviewPage({ field, season, crop, daysSinceSowing, sea
                 alt={field.name}
                 className="w-full h-40 object-cover rounded-lg border"
               />
-              <p className="text-xs font-bold">
+              <p className="text-xs font-bold break-words">
                 {field.name}{' '}
                 <span className="font-mono font-normal text-ledger-muted">
                   ({latestPhotoEvent ? `Updated ${latestPhotoEvent.date}` : activeStage.shortName})
@@ -239,13 +239,13 @@ export default function OverviewPage({ field, season, crop, daysSinceSowing, sea
         </section>
 
         <section className="lg:col-span-4 bg-ledger-surface border border-ledger-border rounded-xl p-4 shadow-sm flex flex-col justify-between space-y-3">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-sm font-bold text-ledger-ink flex items-center gap-1.5">
-              <Stethoscope className="w-4 h-4 text-ledger-terracotta" /> Health Cases ({openCases.length})
+              <Stethoscope className="w-4 h-4 text-ledger-terracotta shrink-0" /> Health Cases ({openCases.length})
             </h2>
             {openCases[0] ? (
               <div className="mt-2 p-3 rounded-lg bg-ledger-bg border text-xs space-y-1">
-                <p className="font-bold">{openCases[0].id} · {openCases[0].title}</p>
+                <p className="font-bold break-words">{openCases[0].id} · {openCases[0].title}</p>
                 <p className="text-ledger-forest font-semibold">{openCases[0].status}</p>
               </div>
             ) : (
@@ -260,22 +260,22 @@ export default function OverviewPage({ field, season, crop, daysSinceSowing, sea
         <section className="lg:col-span-4 bg-ledger-surface border border-ledger-border rounded-xl p-4 shadow-sm flex flex-col justify-between space-y-3">
           <div className="space-y-2">
             <h2 className="text-sm font-bold text-ledger-ink flex items-center gap-1.5">
-              <Scale className="w-4 h-4 text-ledger-gold" /> Season Financial Picture
+              <Scale className="w-4 h-4 text-ledger-gold shrink-0" /> Season Financial Picture
             </h2>
             <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-              <div className="p-2.5 rounded-lg bg-ledger-bg border">
+              <div className="p-2.5 rounded-lg bg-ledger-bg border min-w-0">
                 <p className="text-ledger-muted">Recorded Spend</p>
-                <p className="text-base font-bold font-mono">₹{seasonExpenses.totalINR.toLocaleString('en-IN')}</p>
+                <p className="text-sm sm:text-base font-bold font-mono whitespace-nowrap">₹{seasonExpenses.totalINR.toLocaleString('en-IN')}</p>
               </div>
-              <div className="p-2.5 rounded-lg bg-ledger-bg border">
+              <div className="p-2.5 rounded-lg bg-ledger-bg border min-w-0">
                 <p className="text-ledger-muted">Est. Season Net</p>
-                <p className={`text-base font-bold font-mono ${netProfit >= 0 ? 'text-ledger-forest' : 'text-ledger-terracotta'}`}>
+                <p className={`text-sm sm:text-base font-bold font-mono whitespace-nowrap ${netProfit >= 0 ? 'text-ledger-forest' : 'text-ledger-terracotta'}`}>
                   ₹{netProfit.toLocaleString('en-IN')}
                 </p>
               </div>
             </div>
           </div>
-          <div className="flex justify-between text-xs font-bold">
+          <div className="flex flex-wrap justify-between gap-2 text-xs font-bold">
             <Link to="/ledger" className="text-ledger-ink hover:underline flex items-center gap-1">
               <Receipt className="w-3.5 h-3.5" /> Cost Ledger
             </Link>

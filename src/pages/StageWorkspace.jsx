@@ -9,6 +9,7 @@ import {
   Clock,
   CloudSun,
   Loader2,
+  MessageCircle,
   Mic,
   Plus,
   Sparkles,
@@ -24,6 +25,12 @@ import { compressImageFile } from '../lib/sampleParchi.js';
 import { parseJournalOfflineHeuristic } from '../lib/offlineHeuristic.js';
 import HealthCasesPanel from '../components/HealthCasesPanel.jsx';
 
+function formatShortDay(isoDate = '') {
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
 export default function StageWorkspace({
   fields,
   weather,
@@ -36,6 +43,7 @@ export default function StageWorkspace({
   onCreateHealthCase,
   onRecordIntervention,
   onRecordFollowUp,
+  onAskSahayak,
 }) {
   const { fieldId, seasonId, stageId } = useParams();
   const navigate = useNavigate();
@@ -70,9 +78,6 @@ export default function StageWorkspace({
   const [loadingAi, setLoadingAi] = useState(false);
   const [draftEvent, setDraftEvent] = useState(null);
   const [showAllSeasonEvents, setShowAllSeasonEvents] = useState(false);
-  const [askingAi, setAskingAi] = useState(false);
-  const [aiQuestion, setAiQuestion] = useState('');
-  const [aiAnswer, setAiAnswer] = useState(null);
   const fileRef = useRef(null);
 
   const allEvents = [...(season.events || [])].sort((a, b) => (b.date > a.date ? 1 : -1));
@@ -165,56 +170,11 @@ export default function StageWorkspace({
     setPhotoDataUrl('');
   };
 
-  const handleAskStageAi = async () => {
-    if (!aiQuestion.trim()) return;
-    setAskingAi(true);
-    if (isOfflineEffective) {
-      setAiAnswer({
-        directAnswer: `Offline Stage Summary for ${stageDef.name}: ${stageDef.objective}`,
-        actionChecklist: stageDef.checklist,
-        cautionNote: 'Connect online for weather-aware reasoning.',
-      });
-      setAskingAi(false);
-      return;
-    }
-
-    try {
-      const resp = await fetch('/api/ask-field', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: aiQuestion,
-          fieldContext: {
-            fieldName: field.name,
-            crop: crop.name,
-            variety: season.variety,
-            daysSinceSowing,
-            currentStage: stageDef.name,
-            confirmedStageId: season.confirmedStageId,
-            openHealthCases: season.healthCases.map((c) => `${c.id}: ${c.title} (${c.status})`),
-            recentEvents: allEvents.slice(0, 5).map((e) => `${e.date}: ${e.title}`),
-          },
-          weatherSummary: weather?.current
-            ? {
-                location: weather.locationLabel,
-                tempC: weather.current.temperature_2m,
-                humidityPct: weather.current.relative_humidity_2m,
-                sprayWindow: weather.windows?.sprayWindow?.label,
-              }
-            : null,
-        }),
-      });
-      setAiAnswer(await resp.json());
-    } catch {
-      setAiAnswer({
-        directAnswer: stageDef.objective,
-        actionChecklist: stageDef.checklist,
-        cautionNote: 'Fallback offline guidance shown.',
-      });
-    } finally {
-      setAskingAi(false);
-    }
-  };
+  const stageQuickQuestions = [
+    `What should I inspect today in ${stageDef.name}?`,
+    `Is today's ${weather?.locationLabel || field.district} weather safe for field work?`,
+    `What signals tell me ${stageDef.shortName} is ready for the next stage?`,
+  ];
 
   return (
     <div className="space-y-6">
@@ -222,16 +182,16 @@ export default function StageWorkspace({
       <section className="rounded-xl bg-ledger-forest text-white p-5 shadow-sm space-y-4">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-white/75">
           <Link to="/" className="hover:text-white underline">Command Centre</Link>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span>{field.name}</span>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          <span className="break-words">{field.name}</span>
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
           <span>{season.label}</span>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
           <span className="text-ledger-goldBright font-semibold">{stageDef.name}</span>
         </nav>
 
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="px-2 py-0.5 rounded bg-white/15 font-semibold">
                 Stage {stageDef.order} of {stages.length} · {crop.name} ({season.variety})
@@ -254,18 +214,18 @@ export default function StageWorkspace({
             <p className="text-sm text-white/85 max-w-2xl">{stageDef.objective}</p>
           </div>
 
-          <div className="flex gap-4 tabular-nums bg-white/10 border border-white/15 rounded-xl px-4 py-3">
-            <div>
-              <p className="text-[11px] text-white/75">Days After Sowing</p>
-              <p className="text-2xl font-extrabold font-mono">{daysSinceSowing}</p>
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 tabular-nums bg-white/10 border border-white/15 rounded-xl px-4 py-3 shrink-0">
+            <div className="min-w-0">
+              <p className="text-[11px] text-white/75">Day Age</p>
+              <p className="text-xl sm:text-2xl font-extrabold font-mono">{daysSinceSowing}</p>
             </div>
-            <div className="pl-4 border-l border-white/15">
+            <div className="pl-3 sm:pl-4 border-l border-white/15 min-w-0">
               <p className="text-[11px] text-white/75">Open Tasks</p>
-              <p className="text-2xl font-extrabold font-mono text-ledger-goldBright">{openTasksCount}</p>
+              <p className="text-xl sm:text-2xl font-extrabold font-mono text-ledger-goldBright">{openTasksCount}</p>
             </div>
-            <div className="pl-4 border-l border-white/15">
-              <p className="text-[11px] text-white/75">Stage Records</p>
-              <p className="text-2xl font-extrabold font-mono">{allEvents.filter((e) => e.stageId === stageDef.id).length}</p>
+            <div className="pl-3 sm:pl-4 border-l border-white/15 min-w-0">
+              <p className="text-[11px] text-white/75">Records</p>
+              <p className="text-xl sm:text-2xl font-extrabold font-mono">{allEvents.filter((e) => e.stageId === stageDef.id).length}</p>
             </div>
           </div>
         </div>
@@ -288,7 +248,7 @@ export default function StageWorkspace({
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-2 text-xs">
+          <div className="flex flex-wrap gap-2.5 text-xs">
             <a href="#sec-tasks" className="underline text-white/85 hover:text-white">Tasks</a>
             <a href="#sec-health" className="underline text-white/85 hover:text-white">Crop Health</a>
             <a href="#sec-weather" className="underline text-white/85 hover:text-white">Weather</a>
@@ -301,9 +261,9 @@ export default function StageWorkspace({
       {/* B. STAGE OVERVIEW & CHECKLIST PROGRESS */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7 bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-ledger-ink">Stage Overview &amp; Inspection Checklist</h2>
-            <span className="text-xs font-mono font-bold text-ledger-forest">{checkProgressPct}% Complete</span>
+            <span className="text-xs font-mono font-bold text-ledger-forest shrink-0">{checkProgressPct}% Complete</span>
           </div>
           <div className="w-full h-2 bg-ledger-bg rounded-full overflow-hidden">
             <div className="h-full bg-ledger-forest transition-all" style={{ width: `${checkProgressPct}%` }} />
@@ -319,7 +279,7 @@ export default function StageWorkspace({
                       type="checkbox"
                       checked={checked}
                       onChange={() => onToggleChecklist(stageDef.id, item)}
-                      className="w-4 h-4 mt-0.5 accent-ledger-forest rounded"
+                      className="w-4 h-4 mt-0.5 accent-ledger-forest rounded shrink-0"
                     />
                     <span className={checked ? 'line-through text-ledger-muted' : ''}>{item}</span>
                   </label>
@@ -329,42 +289,48 @@ export default function StageWorkspace({
           </ul>
         </div>
 
-        {/* Context-Aware Field Q&A */}
-        <div className="lg:col-span-5 bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
-          <h2 className="text-base font-bold text-ledger-ink flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-ledger-forest" /> Ask About {stageDef.shortName} Stage
-          </h2>
-          <p className="text-xs text-ledger-muted">
-            AI uses your Day {daysSinceSowing} history, open health cases, and live {weather?.locationLabel || field.district} weather.
-          </p>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={aiQuestion}
-              onChange={(e) => setAiQuestion(e.target.value)}
-              placeholder={`Ask about ${stageDef.name.toLowerCase()}...`}
-              className="flex-1 rounded-lg border border-ledger-border px-3 py-2 text-xs min-h-[40px]"
-            />
-            <button
-              type="button"
-              onClick={handleAskStageAi}
-              disabled={askingAi}
-              className="px-3.5 py-2 rounded-lg bg-ledger-forest text-white text-xs font-bold min-h-[40px]"
-            >
-              {askingAi ? '...' : 'Ask'}
-            </button>
-          </div>
-          {aiAnswer && (
-            <div className="p-3 rounded-lg bg-ledger-bg border text-xs space-y-1.5">
-              <p className="font-semibold text-ledger-ink">{aiAnswer.directAnswer}</p>
-              <p className="text-[11px] text-ledger-muted italic">{aiAnswer.cautionNote}</p>
+        {/* Stage Sahayak Quick-Ask -> Opens Floating WhatsApp Chat */}
+        <div className="lg:col-span-5 bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm flex flex-col justify-between space-y-3">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-ledger-ink flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-[#075E54] shrink-0" /> Ask Sahayak About {stageDef.shortName}
+              </h2>
+              <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#D9FDD3] text-[#075E54] shrink-0">
+                WhatsApp Chat
+              </span>
             </div>
-          )}
+            <p className="text-xs text-ledger-muted leading-relaxed">
+              Tap a prompt to ask your floating Field Sahayak using Day {daysSinceSowing} history, open health cases, and live {weather?.locationLabel || field.district} weather.
+            </p>
+            <div className="space-y-1.5 pt-1">
+              {stageQuickQuestions.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => onAskSahayak?.(q)}
+                  className="w-full text-left px-3 py-2 rounded-lg border border-ledger-border bg-ledger-bg/70 hover:bg-[#D9FDD3]/60 hover:border-[#075E54]/40 text-xs font-medium text-ledger-ink transition flex items-center justify-between gap-2"
+                >
+                  <span className="break-words">{q}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#075E54] shrink-0" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onAskSahayak?.('')}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#075E54] hover:bg-[#064E46] text-white text-xs sm:text-sm font-bold min-h-[42px] no-print"
+          >
+            <MessageCircle className="w-4 h-4" />
+            Open Field Sahayak Chat
+          </button>
         </div>
       </section>
 
       {/* C. INTELLIGENT TASK CENTRE */}
-      <section id="sec-tasks" className="bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+      <section id="sec-tasks" className="scroll-mt-20 bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-ledger-ink">
             Intelligent Task Centre — What Needs Attention Now
@@ -428,13 +394,13 @@ export default function StageWorkspace({
                 .filter((t) => t.status !== 'dismissed')
                 .map((task) => (
                   <li key={task.id} className="p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div className="space-y-0.5">
+                    <div className="space-y-0.5 min-w-0">
                       <p className={`font-bold ${task.status === 'completed' ? 'line-through text-ledger-muted' : 'text-ledger-ink'}`}>
                         {task.title}
                       </p>
                       <p className="text-ledger-muted">{task.triggerContext} · {task.sourceLabel}</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {task.status === 'open' || task.status === 'postponed' ? (
                         <>
                           <button
@@ -474,7 +440,7 @@ export default function StageWorkspace({
       </section>
 
       {/* D. CROP HEALTH */}
-      <section id="sec-health">
+      <section id="sec-health" className="scroll-mt-20">
         <HealthCasesPanel
           field={field}
           season={season}
@@ -489,10 +455,10 @@ export default function StageWorkspace({
       </section>
 
       {/* E. WEATHER & ADVISORIES */}
-      <section id="sec-weather" className="bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
+      <section id="sec-weather" className="scroll-mt-20 bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold text-ledger-ink flex items-center gap-2">
-            <CloudSun className="w-5 h-5 text-ledger-forest" /> Weather &amp; Field Advisories ({weather?.locationLabel || field.district})
+            <CloudSun className="w-5 h-5 text-ledger-forest shrink-0" /> Weather &amp; Field Advisories ({weather?.locationLabel || field.district})
           </h2>
           {weather?.fetchedAt && (
             <span className="text-[11px] font-mono text-ledger-muted">
@@ -514,11 +480,13 @@ export default function StageWorkspace({
               </div>
             </div>
             {weather.daily?.time && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-xs">
                 {weather.daily.time.map((day, idx) => (
-                  <div key={day} className="p-2.5 rounded-lg border bg-white space-y-0.5">
-                    <p className="font-mono font-bold text-[11px]">{day}</p>
-                    <p className="font-mono tabular-nums">{weather.daily.temperature_2m_min[idx]}°–{weather.daily.temperature_2m_max[idx]}°C</p>
+                  <div key={day} className="p-2.5 rounded-lg border bg-white space-y-0.5 min-w-0">
+                    <p className="font-semibold text-[11px] text-ledger-ink">{formatShortDay(day)}</p>
+                    <p className="font-mono font-bold tabular-nums whitespace-nowrap text-xs">
+                      {Math.round(weather.daily.temperature_2m_min[idx])}°–{Math.round(weather.daily.temperature_2m_max[idx])}°C
+                    </p>
                     <p className="text-[11px] text-ledger-muted">Rain: {weather.daily.precipitation_sum[idx]} mm</p>
                   </div>
                 ))}
@@ -540,7 +508,7 @@ export default function StageWorkspace({
       </section>
 
       {/* F & G. FIELD ACTIVITIES, EXPENSES & JOURNAL */}
-      <section id="sec-journal" className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <section id="sec-journal" className="scroll-mt-20 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-5 bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
           <h2 className="text-base font-bold text-ledger-ink">Record {stageDef.shortName} Activity or Expense</h2>
           <textarea
@@ -623,12 +591,12 @@ export default function StageWorkspace({
             <ul className="space-y-3">
               {stageEvents.map((evt) => (
                 <li key={evt.id} className="p-3 rounded-xl border bg-ledger-bg/50 space-y-1.5 text-xs">
-                  <div className="flex justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="inline-flex items-center gap-1 font-mono text-ledger-muted">
                       <Calendar className="w-3.5 h-3.5" /> {evt.date}
                     </span>
                     {Number(evt.costINR) > 0 && (
-                      <span className="font-mono font-bold">₹{Number(evt.costINR).toLocaleString('en-IN')} ({evt.expenseCategory})</span>
+                      <span className="font-mono font-bold whitespace-nowrap">₹{Number(evt.costINR).toLocaleString('en-IN')} ({evt.expenseCategory})</span>
                     )}
                   </div>
                   <p className="text-sm font-bold text-ledger-ink">{evt.title}</p>
@@ -642,7 +610,7 @@ export default function StageWorkspace({
       </section>
 
       {/* H. NEXT STAGE TRANSITION OR HARVEST BRIDGE */}
-      <section id="sec-next" className="rounded-xl border border-ledger-border bg-ledger-surface p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <section id="sec-next" className="scroll-mt-20 rounded-xl border border-ledger-border bg-ledger-surface p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
         {nextStage ? (
           <>
             <div className="space-y-1 max-w-xl">

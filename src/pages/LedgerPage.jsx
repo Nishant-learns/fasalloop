@@ -117,7 +117,7 @@ export default function LedgerPage({ field, season, seasonExpenses, onAddExpense
 
         <section className="lg:col-span-7 bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm">
           <h2 className="text-base font-bold mb-3">Recorded Expenses</h2>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Recorded expenses table">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-ledger-border text-ledger-muted text-xs">
@@ -133,7 +133,7 @@ export default function LedgerPage({ field, season, seasonExpenses, onAddExpense
                     <td className="py-2.5 pr-3 font-mono text-xs text-ledger-muted whitespace-nowrap">{item.date}</td>
                     <td className="py-2.5 pr-3 font-medium">{item.title}</td>
                     <td className="py-2.5 pr-3 text-xs text-ledger-muted">{item.category}</td>
-                    <td className="py-2.5 text-right font-mono font-bold">₹{item.costINR.toLocaleString('en-IN')}</td>
+                    <td className="py-2.5 text-right font-mono font-bold whitespace-nowrap">₹{item.costINR.toLocaleString('en-IN')}</td>
                   </tr>
                 ))}
               </tbody>

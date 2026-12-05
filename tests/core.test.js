@@ -9,6 +9,7 @@ import {
 import { evaluateWeatherWindows } from '../src/lib/weather.js';
 import {
   buildOfflineDecisionBrief,
+  buildOfflineFieldReply,
   parseJournalOfflineHeuristic,
   parseOfferOfflineHeuristic,
 } from '../src/lib/offlineHeuristic.js';
@@ -171,4 +172,33 @@ test('api security helpers reject invalid MIME types, oversized images, and stri
   const okJpg = validateImageInput('data:image/jpeg;base64,/9j/4AAQSkZJRg==');
   assert.equal(okJpg.ok, true);
   assert.equal(okJpg.mime, 'image/jpeg');
+});
+
+test('buildOfflineFieldReply answers weather, health, and spend queries using field memory', () => {
+  const ctx = {
+    fieldName: 'Field 01 — East Bund Plot',
+    crop: 'Maize (Makka)',
+    currentStage: 'Vegetative Growth',
+    daysSinceSowing: 42,
+    areaKatha: 15,
+    seasonSpendINR: 6600,
+    openHealthCases: ['HC-004: Lower Leaf Spots (Improved)'],
+    pendingTasks: ['Inspect East Corner Drainage Channel'],
+  };
+  const weather = {
+    location: 'Katihar',
+    tempC: 24,
+    humidityPct: 72,
+    sprayWindow: 'Calm Window for Field Operations',
+    dryingWindow: 'Favorable Sun-Drying Conditions',
+  };
+
+  const sprayReply = buildOfflineFieldReply({ question: 'Should I spray today?', fieldContext: ctx, weatherSummary: weather });
+  assert.ok(sprayReply.directAnswer.includes('Katihar'));
+  assert.ok(sprayReply.fieldMemoryUsed.length >= 2);
+  assert.ok(sprayReply.actionChecklist.length >= 1);
+
+  const costReply = buildOfflineFieldReply({ question: 'How much did I spend per katha?', fieldContext: ctx, weatherSummary: weather });
+  assert.ok(costReply.directAnswer.includes('6,600'));
+  assert.ok(costReply.directAnswer.includes('440/Katha'));
 });

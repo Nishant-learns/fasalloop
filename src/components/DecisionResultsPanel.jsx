@@ -204,7 +204,7 @@ export default function DecisionResultsPanel({ analysis, onSaveBatch }) {
           </div>
         )}
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Side-by-side cash ledger">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-ledger-border text-ledger-muted text-xs">
@@ -220,31 +220,31 @@ export default function DecisionResultsPanel({ analysis, onSaveBatch }) {
               <tr>
                 <td className="py-2 pr-3 text-ledger-muted">Payable Weight</td>
                 {paths.map((p) => (
-                  <td key={p.id} className="py-2 px-2.5 text-right font-mono">
+                  <td key={p.id} className="py-2 px-2.5 text-right font-mono whitespace-nowrap">
                     {p.payableWeightQ} qtl {p.kardaPct > 0 ? `(-${p.kardaPct}%)` : ''}
                   </td>
                 ))}
               </tr>
               <tr>
                 <td className="py-2 pr-3 text-ledger-muted">Quoted Rate</td>
-                {paths.map((p) => <td key={p.id} className="py-2 px-2.5 text-right font-mono">{formatINR(p.pricePerQ)}/qtl</td>)}
+                {paths.map((p) => <td key={p.id} className="py-2 px-2.5 text-right font-mono whitespace-nowrap">{formatINR(p.pricePerQ)}/qtl</td>)}
               </tr>
               <tr>
                 <td className="py-2 pr-3 text-ledger-muted">Hidden Karda Loss</td>
                 {paths.map((p) => (
-                  <td key={p.id} className="py-2 px-2.5 text-right font-mono text-ledger-terracotta">
+                  <td key={p.id} className="py-2 px-2.5 text-right font-mono text-ledger-terracotta whitespace-nowrap">
                     {p.kardaHiddenCost > 0 ? `-${formatINR(p.kardaHiddenCost)}` : '₹0'}
                   </td>
                 ))}
               </tr>
               <tr>
                 <td className="py-2 pr-3 text-ledger-muted">Cash Costs</td>
-                {paths.map((p) => <td key={p.id} className="py-2 px-2.5 text-right font-mono text-ledger-terracotta">-{formatINR(p.totalCashCosts)}</td>)}
+                {paths.map((p) => <td key={p.id} className="py-2 px-2.5 text-right font-mono text-ledger-terracotta whitespace-nowrap">-{formatINR(p.totalCashCosts)}</td>)}
               </tr>
               <tr className="bg-ledger-bg font-bold">
                 <td className="py-2.5 pr-3 text-ledger-ink">Estimated Net Take-Home</td>
                 {paths.map((p) => (
-                  <td key={p.id} className={`py-2.5 px-2.5 text-right font-mono text-base ${p.id === bestOption.id ? 'text-ledger-forest' : 'text-ledger-ink'}`}>
+                  <td key={p.id} className={`py-2.5 px-2.5 text-right font-mono text-base whitespace-nowrap ${p.id === bestOption.id ? 'text-ledger-forest' : 'text-ledger-ink'}`}>
                     {formatINR(p.netProceeds)}
                   </td>
                 ))}
