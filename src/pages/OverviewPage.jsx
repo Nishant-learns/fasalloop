@@ -206,14 +206,23 @@ export default function OverviewPage({ field, season, crop, daysSinceSowing, sea
         </section>
       </div>
 
-      {/* 5. LATEST PHOTO + HEALTH CASES + FINANCIAL OVERVIEW */}
+      {/* 5. FIELD & HEALTH PHOTO + HEALTH CASES + FINANCIAL OVERVIEW */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-4 bg-ledger-surface border border-ledger-border rounded-xl p-4 shadow-sm space-y-2">
-          <h2 className="text-sm font-bold text-ledger-ink">Latest Field Photograph</h2>
-          {latestPhotoEvent ? (
+          <h2 className="text-sm font-bold text-ledger-ink">Field &amp; Latest Observation</h2>
+          {(field.heroPhotoUrl || latestPhotoEvent) ? (
             <>
-              <img src={latestPhotoEvent.imageDataUrl} alt={latestPhotoEvent.title} className="w-full h-40 object-cover rounded-lg border" />
-              <p className="text-xs font-bold">{latestPhotoEvent.title} <span className="font-mono font-normal text-ledger-muted">({latestPhotoEvent.date})</span></p>
+              <img
+                src={field.heroPhotoUrl || latestPhotoEvent.imageDataUrl}
+                alt={field.name}
+                className="w-full h-40 object-cover rounded-lg border"
+              />
+              <p className="text-xs font-bold">
+                {field.name}{' '}
+                <span className="font-mono font-normal text-ledger-muted">
+                  ({latestPhotoEvent ? `Updated ${latestPhotoEvent.date}` : activeStage.shortName})
+                </span>
+              </p>
             </>
           ) : (
             <p className="text-xs text-ledger-muted py-4">No field photos yet.</p>

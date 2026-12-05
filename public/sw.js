@@ -1,5 +1,14 @@
-const CACHE_NAME = 'fasalloop-shell-v1';
-const SHELL_ASSETS = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
+const CACHE_NAME = 'fasalloop-shell-v2';
+const SHELL_ASSETS = [
+  '/',
+  '/index.html',
+  '/favicon.svg',
+  '/manifest.webmanifest',
+  '/images/maize-field-bihar.jpg',
+  '/images/leaf-lesion-initial.jpg',
+  '/images/leaf-lesion-followup.jpg',
+  '/images/sample-mandi-parchi.jpg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -11,67 +11,6 @@ export const EXPENSE_CATEGORIES = [
   'Other',
 ];
 
-export function generateSampleLeafPhoto(variant = 'initial') {
-  if (typeof document === 'undefined') return '';
-  const canvas = document.createElement('canvas');
-  canvas.width = 480;
-  canvas.height = 300;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#384632';
-  ctx.fillRect(0, 0, 480, 300);
-
-  ctx.fillStyle = variant === 'initial' ? '#618C3A' : '#4C8A38';
-  ctx.beginPath();
-  ctx.moveTo(30, 240);
-  ctx.quadraticCurveTo(220, 40, 455, 85);
-  ctx.quadraticCurveTo(280, 220, 30, 240);
-  ctx.fill();
-
-  ctx.strokeStyle = '#DCE8B8';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(35, 236);
-  ctx.quadraticCurveTo(235, 130, 448, 88);
-  ctx.stroke();
-
-  const spots =
-    variant === 'initial'
-      ? [
-          [165, 155, 16, 8, '#8E622B'],
-          [215, 135, 20, 9, '#7A4E21'],
-          [260, 125, 18, 8, '#9C6F32'],
-          [305, 112, 15, 7, '#7A4E21'],
-          [190, 175, 14, 6, '#B08A3A'],
-        ]
-      : [
-          [170, 155, 10, 5, '#8A7B56'],
-          [220, 136, 11, 5, '#8A7B56'],
-          [265, 126, 9, 4, '#998B6A'],
-        ];
-
-  for (const [x, y, rx, ry, color] of spots) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, -0.35, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = 'rgba(20, 51, 37, 0.88)';
-  ctx.fillRect(12, 12, 295, 28);
-  ctx.fillStyle = '#F7F5EE';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText(
-    variant === 'initial'
-      ? 'DEMO SAMPLE · Day 38 Initial Leaf Observation'
-      : 'DEMO SAMPLE · Day 42 Follow-Up Observation',
-    20,
-    30
-  );
-
-  return canvas.toDataURL('image/jpeg', 0.82);
-}
-
 export function daysBetweenDates(startIso, endIso = new Date().toISOString().slice(0, 10)) {
   const start = new Date(startIso);
   const end = new Date(endIso);
@@ -87,8 +26,9 @@ export function createDemoFields() {
     return d.toISOString().slice(0, 10);
   };
 
-  const initialLeaf = generateSampleLeafPhoto('initial');
-  const followUpLeaf = generateSampleLeafPhoto('followup');
+  const initialLeaf = '/images/leaf-lesion-initial.jpg';
+  const followUpLeaf = '/images/leaf-lesion-followup.jpg';
+  const fieldPhoto = '/images/maize-field-bihar.jpg';
   const maizeStages = getStageDefinitions('maize');
 
   return [
@@ -97,6 +37,7 @@ export function createDemoFields() {
       name: 'Field 01 — East Bund Plot (Demo)',
       district: 'Katihar',
       areaKatha: 15,
+      heroPhotoUrl: fieldPhoto,
       isDemo: true,
       seasons: [
         {

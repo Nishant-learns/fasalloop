@@ -10,8 +10,7 @@ import {
   Stethoscope,
   WifiOff,
 } from 'lucide-react';
-import { compressImageFile } from '../lib/sampleParchi.js';
-import { generateSampleLeafPhoto } from '../lib/fasalData.js';
+import { compressImageFile, resolveImageToDataUrl } from '../lib/sampleParchi.js';
 
 export default function HealthCasesPanel({
   field,
@@ -75,6 +74,7 @@ export default function HealthCasesPanel({
       };
     } else {
       try {
+        const resolvedImgs = await Promise.all(newImages.map((img) => resolveImageToDataUrl(img, 720, 0.78)));
         const resp = await fetch('/api/health-case', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -83,7 +83,7 @@ export default function HealthCasesPanel({
             cropName: crop.name,
             daysSinceSowing,
             notes: newNotes,
-            images: newImages,
+            images: resolvedImgs,
           }),
         });
         const data = await resp.json();
@@ -137,13 +137,13 @@ export default function HealthCasesPanel({
 
   const handleRunComparison = async (hc) => {
     const draft = followUpDrafts[hc.id] || {};
-    const followImg = draft.imageDataUrl || generateSampleLeafPhoto('followup');
-    const initImg = hc.initialObservation?.images?.[0] || '';
+    const followImgRaw = draft.imageDataUrl || hc.followUp?.imageDataUrl || '/images/leaf-lesion-followup.jpg';
+    const initImgRaw = hc.initialObservation?.images?.[0] || '';
     const notes = draft.notes || 'Follow-up observation submitted for visual comparison.';
 
     setComparingCaseId(hc.id);
     let comparison;
-    if (isOfflineEffective || !initImg) {
+    if (isOfflineEffective || !initImgRaw) {
       comparison = {
         trend: 'unclear',
         comparisonSummary: 'Follow-up photograph saved locally. Run AI comparison when online.',
@@ -152,6 +152,10 @@ export default function HealthCasesPanel({
       };
     } else {
       try {
+        const [initB64, followB64] = await Promise.all([
+          resolveImageToDataUrl(initImgRaw, 720, 0.78),
+          resolveImageToDataUrl(followImgRaw, 720, 0.78),
+        ]);
         const resp = await fetch('/api/health-case', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -163,8 +167,8 @@ export default function HealthCasesPanel({
             interventionText: hc.intervention
               ? `${hc.intervention.actionTaken} (Cost: Rs ${hc.intervention.costINR})`
               : 'None recorded',
-            initialImage: initImg,
-            followUpImage: followImg,
+            initialImage: initB64,
+            followUpImage: followB64,
           }),
         });
         const data = await resp.json();
@@ -180,7 +184,7 @@ export default function HealthCasesPanel({
       }
     }
 
-    onRecordFollowUp(hc.id, { notes, imageDataUrl: followImg, visualComparison: comparison });
+    onRecordFollowUp(hc.id, { notes, imageDataUrl: followImgRaw, visualComparison: comparison });
     setComparingCaseId('');
   };
 
@@ -204,7 +208,7 @@ export default function HealthCasesPanel({
             onClick={() => {
               setNewTitle('Leaf Lesion Inspection');
               setNewNotes('Brownish oval spots on lower leaves after 2 humid days.');
-              setNewImages([generateSampleLeafPhoto('initial')]);
+              setNewImages(['/images/leaf-lesion-initial.jpg']);
             }}
             className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-ledger-goldBg border border-ledger-gold/40 text-ledger-ink"
           >

@@ -12,7 +12,7 @@ import {
   ArrowDownToLine,
   Loader2,
 } from 'lucide-react';
-import { compressImageFile, generateSampleParchiDataUrl } from '../lib/sampleParchi.js';
+import { compressImageFile, getSampleParchiImage } from '../lib/sampleParchi.js';
 import { parseOfferOfflineHeuristic } from '../lib/offlineHeuristic.js';
 
 const SAMPLE_QUOTES = [
@@ -93,7 +93,7 @@ export default function OfferParserPanel({ cropId, isOfflineEffective, onApplyFi
       onQueueOffline({
         text: activeText,
         imageBase64: activeImage?.dataUrl || '',
-        mimeType: activeImage?.mimeType || 'image/png',
+        mimeType: activeImage?.mimeType || 'image/jpeg',
         cropId,
       });
       setLoading(false);
@@ -107,7 +107,7 @@ export default function OfferParserPanel({ cropId, isOfflineEffective, onApplyFi
         body: JSON.stringify({
           text: activeText,
           imageBase64: activeImage?.dataUrl || '',
-          mimeType: activeImage?.mimeType || 'image/png',
+          mimeType: activeImage?.mimeType || 'image/jpeg',
           currentCropId: cropId,
         }),
       });
@@ -119,7 +119,7 @@ export default function OfferParserPanel({ cropId, isOfflineEffective, onApplyFi
       onQueueOffline({
         text: activeText,
         imageBase64: activeImage?.dataUrl || '',
-        mimeType: activeImage?.mimeType || 'image/png',
+        mimeType: activeImage?.mimeType || 'image/jpeg',
         cropId,
       });
       setError(`Live AI unreachable (${err.message}). Switched to 0-Kbps local parser and queued for sync.`);
@@ -129,10 +129,17 @@ export default function OfferParserPanel({ cropId, isOfflineEffective, onApplyFi
   };
 
   const handleTrySampleParchi = async () => {
-    const sample = generateSampleParchiDataUrl();
-    setPreviewImage(sample);
-    setQuoteText('');
-    await runAudit({ overrideText: '', overrideImage: sample });
+    setError('');
+    setLoading(true);
+    try {
+      const sample = await getSampleParchiImage();
+      setPreviewImage(sample);
+      setQuoteText('');
+      await runAudit({ overrideText: '', overrideImage: sample });
+    } catch (err) {
+      setLoading(false);
+      setError(err.message || 'Could not load sample parchi image.');
+    }
   };
 
   const handleApply = () => {
