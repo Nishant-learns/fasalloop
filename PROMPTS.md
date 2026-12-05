@@ -1,6 +1,6 @@
 # FasalLoop — Prompt Architecture & Guardrails
 
-FasalLoop keeps deterministic accounting, weather thresholds, and moisture shrinkage inside unit-tested JavaScript (`src/lib/`), while Gemini 2.5 Flash (`api/_gemini.js` with `gemini-2.5-flash-lite` and `gemini-2.0-flash` fallback) powers structured extraction, multimodal inspection, and field-memory Q&A:
+FasalLoop keeps deterministic accounting, weather thresholds, and moisture shrinkage inside unit-tested JavaScript (`src/lib/`), while AI inference uses a **resilient dual-provider router** (`api/_gemini.js`): **OpenRouter** (`nvidia/nemotron-3.5-super-vl:free` / `openrouter/free`) responds first, and **Google Gemini** (`gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash`) automatically takes charge if OpenRouter fails or rate-limits:
 
 - `POST /api/ask-field`: Receives full field context (crop, DAS, stage, live weather, open health cases, expenses) and answers farmer questions specifically for that plot without inventing chemical dosages.
 - `POST /api/parse-journal`: Extracts structured timeline/expense entries from voice or text updates without inventing unstated numbers.
