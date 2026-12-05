@@ -3,12 +3,36 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-top: 4.5rem;
+  }
+
   html,
   body {
     overflow-x: clip;
     background-color: #F7F5EE;
     color: #1A1F1C;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans', system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+    text-align: start;
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
   }
 
   :focus-visible {
@@ -28,6 +52,23 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.wa-wallpaper {
+  background-color: #efeae2;
+  background-image: radial-gradient(rgba(20, 51, 37, 0.07) 1px, transparent 1px),
+    radial-gradient(rgba(201, 138, 18, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media print {

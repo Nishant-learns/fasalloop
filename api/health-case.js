@@ -1,4 +1,5 @@
 import { callGeminiJson } from './_gemini.js';
+import { sanitizeText, validateImageInput } from './_security.js';
 
 const INITIAL_PROMPT = `You are FasalLoop's Crop Health Observation Assistant.
 You are inspecting initial field crop photographs and farmer symptom notes.
@@ -50,14 +51,21 @@ export default async function handler(req, res) {
       followUpImage = '',
     } = req.body || {};
 
+    const safeNotes = sanitizeText(notes);
+    const safeCrop = sanitizeText(cropName, 60);
+
     if (mode === 'compare') {
-      if (!initialImage || !followUpImage) {
+      const checkInit = validateImageInput(initialImage);
+      const checkFollow = validateImageInput(followUpImage);
+      if (!checkInit.ok) return res.status(400).json({ error: checkInit.error });
+      if (!checkFollow.ok) return res.status(400).json({ error: checkFollow.error });
+      if (!checkInit.valid || !checkFollow.valid) {
         return res.status(400).json({ error: 'Both initial and follow-up images are required.' });
       }
       const userPrompt = [
-        `Crop: ${cropName}, Days Since Sowing: ${daysSinceSowing}`,
-        `Recorded intervention: ${interventionText || 'None recorded'}`,
-        `Follow-up notes: ${notes || 'No extra notes'}`,
+        `Crop: ${safeCrop}, Days Since Sowing: ${Number(daysSinceSowing) || 0}`,
+        `Recorded intervention: ${sanitizeText(interventionText) || 'None recorded'}`,
+        `Follow-up notes: ${safeNotes || 'No extra notes'}`,
         'Image 1 is INITIAL observation. Image 2 is FOLLOW-UP observation.',
       ].join('\n');
 
@@ -72,15 +80,22 @@ export default async function handler(req, res) {
       return res.status(200).json({ source: 'gemini', ...result });
     }
 
-    if (!notes.trim() && (!images || images.length === 0)) {
+    const safeImages = [];
+    for (const img of Array.isArray(images) ? images.slice(0, 3) : []) {
+      const chk = validateImageInput(img);
+      if (!chk.ok) return res.status(400).json({ error: chk.error });
+      if (chk.valid) safeImages.push(img);
+    }
+
+    if (!safeNotes && safeImages.length === 0) {
       return res.status(400).json({ error: 'Provide symptom notes or at least one crop photograph.' });
     }
 
     const result = await callGeminiJson({
       systemPrompt: INITIAL_PROMPT,
-      userText: `Crop: ${cropName}, Days Since Sowing: ${daysSinceSowing}\nFarmer observation:\n"""${notes.trim() || 'Inspect the uploaded crop photographs.'}"""`,
-      imageBase64: images?.[0] || undefined,
-      extraImages: images.slice(1, 3),
+      userText: `Crop: ${safeCrop}, Days Since Sowing: ${Number(daysSinceSowing) || 0}\nFarmer observation:\n"""${safeNotes || 'Inspect the uploaded crop photographs.'}"""`,
+      imageBase64: safeImages[0] || undefined,
+      extraImages: safeImages.slice(1, 3),
       temperature: 0.2,
     });
 

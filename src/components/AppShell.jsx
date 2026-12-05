@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   CalendarDays,
@@ -43,6 +43,16 @@ export default function AppShell({
   const [nfAreaKatha, setNfAreaKatha] = useState('15');
   const [nfSowingDate, setNfSowingDate] = useState(() => new Date().toISOString().slice(0, 10));
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && showNewFieldForm) {
+        setShowNewFieldForm(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showNewFieldForm]);
+
   const stageRoute = `/fields/${activeField.id}/seasons/${activeSeason.id}/stages/${activeSeason.confirmedStageId}`;
 
   const navItems = [
@@ -71,7 +81,14 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen flex bg-ledger-bg text-ledger-ink">
-      <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-ledger-forest text-white border-r border-ledger-border no-print">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-ledger-forest focus:text-white focus:font-bold"
+      >
+        Skip to main content
+      </a>
+
+      <aside role="complementary" aria-label="Workspace navigation and field weather" className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-ledger-forest text-white border-r border-ledger-border no-print">
         <div className="p-5 border-b border-white/10 flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-ledger-goldBright text-ledger-ink flex items-center justify-center shrink-0">
             <Sprout className="w-5 h-5" />
@@ -82,7 +99,7 @@ export default function AppShell({
           </div>
         </div>
 
-        <nav aria-label="Primary sidebar navigation" className="flex-1 p-3 space-y-1">
+        <nav role="navigation" aria-label="Primary sidebar navigation" className="flex-1 p-3 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -157,6 +174,7 @@ export default function AppShell({
 
               <button
                 type="button"
+                aria-expanded={showNewFieldForm}
                 onClick={() => setShowNewFieldForm((v) => !v)}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ledger-forest text-white text-xs font-semibold hover:bg-ledger-forestSoft min-h-[38px]"
               >
@@ -169,6 +187,7 @@ export default function AppShell({
                 type="button"
                 onClick={onToggleSimulateOffline}
                 aria-pressed={simulateOffline}
+                aria-label={isOfflineEffective ? 'Offline mode active, click to restore online mode' : 'Simulate offline 0 Kbps field mode'}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold min-h-[38px] ${
                   isOfflineEffective ? 'bg-ledger-goldBg border-ledger-gold text-ledger-ink' : 'bg-white border-ledger-border text-ledger-forest'
                 }`}
@@ -189,6 +208,7 @@ export default function AppShell({
               <button
                 type="button"
                 onClick={onResetDemo}
+                aria-label="Reset demo season data"
                 title="Reset demo season"
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-ledger-border bg-white text-xs text-ledger-muted hover:text-ledger-ink min-h-[38px]"
               >
@@ -198,11 +218,16 @@ export default function AppShell({
               <button
                 type="button"
                 onClick={() => window.print()}
+                aria-label="Print field report"
                 className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-ledger-border bg-white text-xs font-semibold min-h-[38px]"
               >
                 <Printer className="w-3.5 h-3.5" /> Print
               </button>
             </div>
+          </div>
+
+          <div aria-live="polite" className="sr-only">
+            {isOfflineEffective ? 'Offline 0 Kbps mode active.' : 'Connected online.'}
           </div>
 
           {showNewFieldForm && (
@@ -259,7 +284,7 @@ export default function AppShell({
           )}
         </header>
 
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-5">{children}</main>
+        <main id="main-content" role="main" className="flex-1 max-w-6xl w-full mx-auto px-4 py-5">{children}</main>
 
         <footer className="border-t border-ledger-border bg-ledger-surface mt-6">
           <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-ledger-muted">

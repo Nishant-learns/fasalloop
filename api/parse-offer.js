@@ -1,4 +1,5 @@
 import { callGeminiJson } from './_gemini.js';
+import { sanitizeText, validateImageInput } from './_security.js';
 
 const SYSTEM_PROMPT = `You are FasalLoop's Agricultural Trade & Sale-Slip (Parchi) Auditor for Bihar, India.
 Extract structured grain offer details from messy farmer/trader text OR an image of a handwritten mandi slip (parchi).
@@ -37,20 +38,25 @@ export default async function handler(req, res) {
 
   try {
     const { text = '', imageBase64 = '', mimeType = 'image/png', currentCropId = 'maize' } = req.body || {};
-    if (!text.trim() && !imageBase64) {
+    const safeText = sanitizeText(text);
+    const imgCheck = validateImageInput(imageBase64, mimeType);
+    if (!imgCheck.ok) {
+      return res.status(400).json({ error: imgCheck.error });
+    }
+    if (!safeText && !imgCheck.valid) {
       return res.status(400).json({ error: 'Provide trader quote text or a parchi image.' });
     }
 
     const userPrompt = [
-      `Current selected crop context: ${currentCropId}.`,
-      text.trim() ? `Trader quote / note:\n"""${text.trim()}"""` : 'Inspect the attached handwritten parchi image carefully.',
+      `Current selected crop context: ${sanitizeText(currentCropId, 32)}.`,
+      safeText ? `Trader quote / note:\n"""${safeText}"""` : 'Inspect the attached handwritten parchi image carefully.',
     ].join('\n\n');
 
     const result = await callGeminiJson({
       systemPrompt: SYSTEM_PROMPT,
       userText: userPrompt,
-      imageBase64: imageBase64 || undefined,
-      mimeType,
+      imageBase64: imgCheck.valid ? imageBase64 : undefined,
+      mimeType: imgCheck.valid ? imgCheck.mime : mimeType,
       temperature: 0.1,
     });
 

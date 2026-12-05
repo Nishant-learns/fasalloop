@@ -21,16 +21,26 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { question = '', fieldContext = {}, weatherSummary = null } = req.body || {};
+    const { question = '', fieldContext = {}, weatherSummary = null, chatHistory = [] } = req.body || {};
     if (!question.trim()) {
       return res.status(400).json({ error: 'Ask a question about this field first.' });
     }
 
+    const recentTurns = Array.isArray(chatHistory)
+      ? chatHistory
+          .slice(-4)
+          .map((m) => `${m.role === 'user' ? 'Farmer' : 'Sahayak'}: ${String(m.text || '').slice(0, 260)}`)
+          .join('\n')
+      : '';
+
     const userText = [
       `Field Context:\n${JSON.stringify(fieldContext, null, 2)}`,
       weatherSummary ? `Live Local Weather:\n${JSON.stringify(weatherSummary, null, 2)}` : 'Live weather: unavailable',
+      recentTurns ? `Recent Conversation:\n${recentTurns}` : null,
       `Farmer Question:\n"""${question.trim()}"""`,
-    ].join('\n\n');
+    ]
+      .filter(Boolean)
+      .join('\n\n');
 
     const result = await callGeminiJson({
       systemPrompt: SYSTEM_PROMPT,

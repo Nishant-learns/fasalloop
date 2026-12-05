@@ -27,6 +27,7 @@ import HealthPage from './pages/HealthPage.jsx';
 import LedgerPage from './pages/LedgerPage.jsx';
 import HarvestPage from './pages/HarvestPage.jsx';
 import AdvisoryPage from './pages/AdvisoryPage.jsx';
+import FloatingAskAi from './components/FloatingAskAi.jsx';
 
 export default function App() {
   const navigate = useNavigate();
@@ -44,6 +45,7 @@ export default function App() {
   const [batchHistory, setBatchHistory] = useState(() => loadBatchHistory());
   const [offlineQueue, setOfflineQueue] = useState(() => loadOfflineQueue());
   const [syncingQueue, setSyncingQueue] = useState(false);
+  const [askRequest, setAskRequest] = useState(null);
 
   useEffect(() => {
     const onOnline = () => setBrowserOnline(true);
@@ -452,6 +454,7 @@ export default function App() {
               onCreateHealthCase={handleCreateHealthCase}
               onRecordIntervention={handleRecordIntervention}
               onRecordFollowUp={handleRecordFollowUp}
+              onAskSahayak={(question) => setAskRequest({ question, ts: Date.now() })}
             />
           }
         />
@@ -534,6 +537,17 @@ export default function App() {
           }
         />
       </Routes>
+      <FloatingAskAi
+        field={activeField}
+        season={activeSeason}
+        crop={crop}
+        daysSinceSowing={daysSinceSowing}
+        seasonExpenses={seasonExpenses}
+        weather={weather}
+        isOfflineEffective={isOfflineEffective}
+        askRequest={askRequest}
+        onClearAskRequest={() => setAskRequest(null)}
+      />
     </AppShell>
   );
 }
