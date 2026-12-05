@@ -1,34 +1,33 @@
-# FasalLoop — Your Field Has a Memory
+# FasalLoop — Crop-Season Operating System for Farmers
 
-**FasalLoop** is a multi-page, offline-resilient AI crop lifecycle and decision intelligence platform built for farmers in Bihar. It connects **crop growth tracking**, **live local weather**, **visual crop health follow-ups**, **season expense ledgers**, and **harvest sale economics** into one continuous field memory from sowing to sale.
+**FasalLoop** (*"Your field has a memory"*) is a multi-page, offline-resilient **Crop-Season Operating System** built for farmers in Bihar:
 
----
-
-## Multi-Page Architecture (`/` → `/advisory`)
-
-1. **Overview (`/`):** Active field command center — crop age (Days After Sowing), farmer-confirmed growth stage, latest field photo, open health cases, live weather summary, season expenses, and estimated net season profit.
-2. **Crop Journey & AI Memory (`/journey`):** Interactive 5-stage stepper (`Germination` → `Vegetative` → `Tasseling / Flowering` → `Grain Fill` → `Harvest Ready`), stage inspection playbooks, full-context **Ask FasalLoop AI** (`/api/ask-field`), voice/text AI journal logging (`/api/parse-journal`), and chronological photo timeline.
-3. **Health Loop (`/health`):** The **Intervention → Outcome Loop** (`/api/health-case`). Upload up to 3 compressed photos + symptom voice/text -> Gemini preliminary non-diagnostic assessment -> record intervention & cost -> upload follow-up photo for side-by-side AI visual comparison (`improved`, `persisted`, `worsened`).
-4. **Cost Ledger (`/ledger`):** Tracks Seeds, Fertiliser, Irrigation, Labour, Crop Care, and Transport costs across the season and calculates average cost per Katha.
-5. **Harvest Economics & Parchi Audit (`/harvest`):** Evaluates buyer offers, hidden per-bag *karda* cuts, optional moisture shrinkage ($W_f = W_i \times \frac{100 - M_i}{100 - M_f}$), handwritten trader slip (*parchi*) Vision OCR (`/api/parse-offer`), grounded negotiation briefs (`/api/explain-decision`), and total Season P&L.
-6. **Weather, News & Support (`/advisory`):** Live Open-Meteo 4-day forecast (with browser GPS or Bihar district selector), real Spray & Sun-Drying windows, live Bihar agriculture RSS headlines (`/api/agri-feed`), verified KVK/scheme helplines, and 1-click WhatsApp/KVK summary export.
+`Field → Crop Season → Crop-Specific Growth Stage → Decisions & Tasks → Field Records → Next Stage → Harvest & P&L`
 
 ---
 
-## Real Data & Honest Boundaries
+## Core Architecture
 
-- **Real Live Data:** Open-Meteo real-time Bihar forecasts, Google News Bihar agriculture RSS headlines (`/api/agri-feed`), and verified GoI 2026–27 MSPs (`Maize ₹2,410/qtl`, `Paddy ₹2,441/qtl`, `Wheat ₹2,585/qtl`).
-- **Demo Fixtures Clearly Labeled:** Pre-loaded `Field 01 — Katihar Maize (Demo)` timeline and canvas sample leaf/*parchi* images exist solely so evaluators can test visual comparisons immediately.
-- **Safety Boundaries:** Health AI never claims laboratory-confirmed diagnoses, confidence percentages, or chemical dosages, and explicitly states that visual follow-up comparison is not proof of causation.
+1. **Crop Command Centre (`/` — `OverviewPage.jsx`):**
+   - Answers *Where is my crop now? What needs my attention? What should I do next?*
+   - **Field Identity & Spatial Context**, **Crop Status (DAS + Active Stage)**, **Clickable Crop Journey Navigator**, **Environmental Intelligence** (live Open-Meteo), **Attention Required**, **Open Health Cases**, and **Season Financial Picture**.
+2. **Crop-Specific Lifecycle & Reusable Stage Workspace (`/fields/:fieldId/seasons/:seasonId/stages/:stageId` — `StageWorkspace.jsx`):**
+   - Distinct stage lifecycles configured per crop (`stageDefinitions.js`): **Maize (8 stages)**, **Wheat (7 stages including Crown Root Initiation)**, and **Paddy (7 stages)**.
+   - Single reusable workspace template with 8 sections: Context Header, Stage Overview & Checklist, Proactive **Intelligent Task Centre** (`taskEngine.js` answering What / Why / Trigger / Source / Outcome), Crop Health, 7-Day Weather & Advisories, Stage Activities & Expenses, Field Journal (requiring farmer confirmation), and Next Stage Transition (requires explicit farmer confirmation).
+3. **Health Loop (`HealthCasesPanel.jsx`, `/health`, `/api/health-case`):**
+   - Upload up to 3 compressed photos + symptom voice/text -> preliminary non-diagnostic assessment -> record intervention & cost -> upload follow-up photo for side-by-side AI visual comparison (`improved`, `persisted`, `worsened`).
+4. **Harvest & Market (`/harvest` — `NamiMandi` Engine + Parchi OCR):**
+   - Compares immediate sale vs. dry-first shrinkage ($W_f = W_i \times \frac{100 - M_i}{100 - M_f}$), detects hidden per-bag *karda* cuts via handwritten *parchi* Vision OCR, and computes Season Net Profit net of all logged expenses.
+5. **Resilient Dual-Provider AI + Offline Engine (`api/_gemini.js`):**
+   - OpenRouter primary (`nvidia/nemotron-3.5-super-vl:free` / `google/gemma-4-26b-a4b-it:free` / `openrouter/free`) with automatic **Google Gemini** fallback (`gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash`), plus `0-Kbps` offline heuristic fallbacks and `localStorage` persistence.
 
 ---
 
-## Local Setup & Verification
+## Local Setup & Tests
 
 ```bash
 npm install
 cp .env.example .env.local
-# Set GEMINI_API_KEY in .env.local
 npm test
 npm run dev
 ```

@@ -16,14 +16,13 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { CROPS } from '../lib/crops.js';
-import { CROP_STAGES } from '../lib/stagePlaybooks.js';
 
 export default function AppShell({
   fields,
   activeField,
+  activeSeason,
   onSelectField,
   onCreateField,
-  onUpdateStage,
   onResetDemo,
   openHealthCount,
   seasonTotalINR,
@@ -39,16 +38,19 @@ export default function AppShell({
   const [showNewFieldForm, setShowNewFieldForm] = useState(false);
   const [nfName, setNfName] = useState('');
   const [nfCropId, setNfCropId] = useState('maize');
+  const [nfVariety, setNfVariety] = useState('Hybrid Variety');
   const [nfDistrict, setNfDistrict] = useState('Katihar');
   const [nfAreaKatha, setNfAreaKatha] = useState('15');
   const [nfSowingDate, setNfSowingDate] = useState(() => new Date().toISOString().slice(0, 10));
 
+  const stageRoute = `/fields/${activeField.id}/seasons/${activeSeason.id}/stages/${activeSeason.confirmedStageId}`;
+
   const navItems = [
-    { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/journey', label: 'Crop Journey', icon: CalendarDays },
-    { to: '/health', label: 'Health Loop', icon: Stethoscope, badge: openHealthCount > 0 ? String(openHealthCount) : null },
-    { to: '/ledger', label: 'Cost Ledger', icon: Receipt, badge: `₹${Math.round(seasonTotalINR / 1000 * 10) / 10}k` },
-    { to: '/harvest', label: 'Harvest & Parchi', icon: Scale },
+    { to: '/', label: 'Command Centre', icon: LayoutDashboard, end: true },
+    { to: stageRoute, label: 'Stage Workspace', icon: CalendarDays },
+    { to: '/health', label: 'Crop Health', icon: Stethoscope, badge: openHealthCount > 0 ? String(openHealthCount) : null },
+    { to: '/ledger', label: 'Cost Ledger', icon: Receipt, badge: `₹${Math.round((seasonTotalINR / 1000) * 10) / 10}k` },
+    { to: '/harvest', label: 'Harvest & Market', icon: Scale },
     { to: '/advisory', label: 'Weather & News', icon: CloudSun },
   ];
 
@@ -58,6 +60,7 @@ export default function AppShell({
     onCreateField({
       name: nfName.trim(),
       cropId: nfCropId,
+      variety: nfVariety.trim() || 'Standard',
       district: nfDistrict,
       areaKatha: Number(nfAreaKatha) || 10,
       sowingDate: nfSowingDate,
@@ -68,7 +71,6 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen flex bg-ledger-bg text-ledger-ink">
-      {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-ledger-forest text-white border-r border-ledger-border no-print">
         <div className="p-5 border-b border-white/10 flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-ledger-goldBright text-ledger-ink flex items-center justify-center shrink-0">
@@ -76,7 +78,7 @@ export default function AppShell({
           </div>
           <div>
             <span className="text-lg font-extrabold tracking-tight block leading-none">FasalLoop</span>
-            <span className="text-[11px] text-white/75">Your field has a memory</span>
+            <span className="text-[11px] text-white/75">Crop-Season Operating System</span>
           </div>
         </div>
 
@@ -110,19 +112,14 @@ export default function AppShell({
           })}
         </nav>
 
-        {/* Weather Mini Widget */}
         <div className="p-4 m-3 rounded-xl bg-white/10 border border-white/15 space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-ledger-goldBright flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5" />
               {weather?.locationLabel || activeField.district}
             </span>
-            <button
-              type="button"
-              onClick={onRequestGps}
-              className="text-[11px] underline text-white/80 hover:text-white"
-            >
-              {weatherLoading ? 'Locating...' : 'Use GPS'}
+            <button type="button" onClick={onRequestGps} className="text-[11px] underline text-white/80 hover:text-white">
+              {weatherLoading ? 'Locating...' : 'GPS'}
             </button>
           </div>
           {weather?.current ? (
@@ -133,16 +130,12 @@ export default function AppShell({
               <p className="text-[11px] text-white/80">{weather.windows?.sprayWindow?.label}</p>
             </>
           ) : (
-            <p className="text-[11px] text-white/75">
-              {isOfflineEffective ? 'Offline mode active' : 'Weather cached / loading...'}
-            </p>
+            <p className="text-[11px] text-white/75">{isOfflineEffective ? 'Offline mode' : 'Loading weather...'}</p>
           )}
         </div>
       </aside>
 
-      {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
-        {/* Top Utility Bar */}
         <header className="sticky top-0 z-30 bg-ledger-surface/95 backdrop-blur border-b border-ledger-border no-print">
           <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -159,11 +152,7 @@ export default function AppShell({
                 onChange={(e) => onSelectField(e.target.value)}
                 className="rounded-lg border border-ledger-border bg-ledger-bg px-2.5 py-1.5 text-xs sm:text-sm font-bold text-ledger-ink min-h-[38px]"
               >
-                {fields.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                  </option>
-                ))}
+                {fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
 
               <button
@@ -173,17 +162,6 @@ export default function AppShell({
               >
                 <Plus className="w-3.5 h-3.5" /> New Field
               </button>
-
-              <select
-                aria-label="Farmer confirmed growth stage"
-                value={activeField.confirmedStage}
-                onChange={(e) => onUpdateStage(e.target.value)}
-                className="hidden sm:block rounded-lg border border-ledger-border bg-white px-2.5 py-1.5 text-xs font-semibold text-ledger-forest min-h-[38px]"
-              >
-                {CROP_STAGES.map((st) => (
-                  <option key={st} value={st}>Stage: {st}</option>
-                ))}
-              </select>
             </div>
 
             <div className="flex items-center gap-2">
@@ -192,9 +170,7 @@ export default function AppShell({
                 onClick={onToggleSimulateOffline}
                 aria-pressed={simulateOffline}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold min-h-[38px] ${
-                  isOfflineEffective
-                    ? 'bg-ledger-goldBg border-ledger-gold text-ledger-ink'
-                    : 'bg-white border-ledger-border text-ledger-forest hover:bg-ledger-bg'
+                  isOfflineEffective ? 'bg-ledger-goldBg border-ledger-gold text-ledger-ink' : 'bg-white border-ledger-border text-ledger-forest'
                 }`}
               >
                 {isOfflineEffective ? (
@@ -214,7 +190,7 @@ export default function AppShell({
                 type="button"
                 onClick={onResetDemo}
                 title="Reset demo season"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-ledger-border bg-white text-xs font-medium text-ledger-muted hover:text-ledger-ink min-h-[38px]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-ledger-border bg-white text-xs text-ledger-muted hover:text-ledger-ink min-h-[38px]"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -222,8 +198,7 @@ export default function AppShell({
               <button
                 type="button"
                 onClick={() => window.print()}
-                title="Print field report"
-                className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-ledger-border bg-white text-xs font-semibold text-ledger-ink hover:bg-ledger-bg min-h-[38px]"
+                className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-ledger-border bg-white text-xs font-semibold min-h-[38px]"
               >
                 <Printer className="w-3.5 h-3.5" /> Print
               </button>
@@ -232,10 +207,7 @@ export default function AppShell({
 
           {showNewFieldForm && (
             <div className="border-t border-ledger-border bg-ledger-bg px-4 py-3">
-              <form
-                onSubmit={handleSubmitField}
-                className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end"
-              >
+              <form onSubmit={handleSubmitField} className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-end">
                 <div className="lg:col-span-2">
                   <label className="block text-[11px] font-semibold mb-1">Field Name</label>
                   <input
@@ -243,12 +215,12 @@ export default function AppShell({
                     required
                     value={nfName}
                     onChange={(e) => setNfName(e.target.value)}
-                    placeholder="e.g., Field 02 — North Canal Maize"
+                    placeholder="e.g., Field 02 — North Wheat Plot"
                     className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1">Crop</label>
+                  <label className="block text-[11px] font-semibold mb-1">Crop (Unique Lifecycle)</label>
                   <select
                     value={nfCropId}
                     onChange={(e) => {
@@ -258,19 +230,16 @@ export default function AppShell({
                     }}
                     className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs"
                   >
-                    {Object.values(CROPS).map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
+                    {Object.values(CROPS).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold mb-1">Area (Katha)</label>
+                  <label className="block text-[11px] font-semibold mb-1">Variety</label>
                   <input
-                    type="number"
-                    min="1"
-                    value={nfAreaKatha}
-                    onChange={(e) => setNfAreaKatha(e.target.value)}
-                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs font-mono"
+                    type="text"
+                    value={nfVariety}
+                    onChange={(e) => setNfVariety(e.target.value)}
+                    className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs"
                   />
                 </div>
                 <div>
@@ -282,10 +251,7 @@ export default function AppShell({
                     className="w-full rounded-lg border border-ledger-border bg-white px-2.5 py-2 text-xs"
                   />
                 </div>
-                <button
-                  type="submit"
-                  className="px-3 py-2 rounded-lg bg-ledger-forest text-white text-xs font-bold min-h-[36px]"
-                >
+                <button type="submit" className="px-3 py-2 rounded-lg bg-ledger-forest text-white text-xs font-bold min-h-[36px]">
                   Create Field
                 </button>
               </form>
@@ -293,26 +259,17 @@ export default function AppShell({
           )}
         </header>
 
-        {/* Page Content */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-5">{children}</main>
 
         <footer className="border-t border-ledger-border bg-ledger-surface mt-6">
           <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-ledger-muted">
-            <p>
-              <strong>FasalLoop</strong> · Your field has a memory. Seed-to-sale intelligence for Bihar farmers.
-            </p>
-            <p>
-              Advisory prototype using verified Open-Meteo weather &amp; GoI 2026-27 MSPs. Sample records marked as demo data.
-            </p>
+            <p><strong>FasalLoop</strong> · Crop-Season Operating System for Bihar Farmers.</p>
+            <p>Live weather via Open-Meteo · Sample records labeled as demo data.</p>
           </div>
         </footer>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ledger-border grid grid-cols-6 no-print"
-      >
+      <nav aria-label="Mobile navigation" className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ledger-border grid grid-cols-6 no-print">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.w3.org/2000/svg/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://fasalloop.vercel.app/</loc><priority>1.0</priority></url>
-  <url><loc>https://fasalloop.vercel.app/journey</loc><priority>0.9</priority></url>
+  <url><loc>https://fasalloop.vercel.app/fields/field-01/seasons/season-01/stages/vegetative-growth</loc><priority>0.9</priority></url>
   <url><loc>https://fasalloop.vercel.app/health</loc><priority>0.9</priority></url>
   <url><loc>https://fasalloop.vercel.app/ledger</loc><priority>0.8</priority></url>
   <url><loc>https://fasalloop.vercel.app/harvest</loc><priority>0.9</priority></url>

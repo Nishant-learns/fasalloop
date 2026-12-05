@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Receipt } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../lib/fasalData.js';
 
-export default function LedgerPage({ field, seasonExpenses, onAddExpense }) {
+export default function LedgerPage({ field, season, seasonExpenses, onAddExpense }) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Fertiliser');
   const [costINR, setCostINR] = useState('');
@@ -16,12 +16,12 @@ export default function LedgerPage({ field, seasonExpenses, onAddExpense }) {
     if (!title.trim() || !num || num <= 0) return;
     onAddExpense({
       date,
+      stageId: season.confirmedStageId,
       type: 'expense',
       title: title.trim(),
       notes: `Logged in Cost Ledger (${category}).`,
       costINR: num,
       expenseCategory: category,
-      stage: field.confirmedStage,
       imageDataUrl: '',
     });
     setTitle('');
@@ -31,9 +31,11 @@ export default function LedgerPage({ field, seasonExpenses, onAddExpense }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-lg sm:text-xl font-extrabold text-ledger-ink">Farm Activity &amp; Season Cost Ledger</h1>
+        <h1 className="text-lg sm:text-xl font-extrabold text-ledger-ink">
+          Farm Activity &amp; Season Cost Ledger ({season.label})
+        </h1>
         <p className="text-xs sm:text-sm text-ledger-muted">
-          Track seeds, labour, irrigation, fertiliser, and health interventions per field. Totals flow straight into Harvest Season P&amp;L.
+          Track seeds, labour, irrigation, fertiliser, and health interventions. Totals flow straight into Harvest &amp; Market P&amp;L.
         </p>
       </div>
 
@@ -51,7 +53,7 @@ export default function LedgerPage({ field, seasonExpenses, onAddExpense }) {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., 2 bags Urea + application labour"
+                  placeholder="e.g., 2 bags Urea + labour"
                   className="w-full rounded-lg border border-ledger-border bg-white px-3 py-2 text-sm min-h-[42px]"
                 />
               </div>

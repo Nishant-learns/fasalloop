@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import { CROPS, SCENARIO_PRESETS } from './lib/crops.js';
 import { daysBetweenDates } from './lib/fasalData.js';
+import { getStageDefinitions } from './lib/stageDefinitions.js';
 import {
   computeSeasonExpenses,
   loadActiveFieldId,
@@ -21,7 +22,7 @@ import {
 } from './lib/storage.js';
 import AppShell from './components/AppShell.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
-import JourneyPage from './pages/JourneyPage.jsx';
+import StageWorkspace from './pages/StageWorkspace.jsx';
 import HealthPage from './pages/HealthPage.jsx';
 import LedgerPage from './pages/LedgerPage.jsx';
 import HarvestPage from './pages/HarvestPage.jsx';
@@ -68,11 +69,11 @@ export default function App() {
     () => fields.find((f) => f.id === activeFieldId) || fields[0],
     [fields, activeFieldId]
   );
-
-  const crop = CROPS[activeField?.cropId] || CROPS.maize;
-  const daysSinceSowing = daysBetweenDates(activeField?.sowingDate);
-  const seasonExpenses = useMemo(() => computeSeasonExpenses(activeField), [activeField]);
-  const openHealthCount = (activeField?.healthCases || []).filter((c) => c.status !== 'Resolved').length;
+  const activeSeason = activeField.seasons[0];
+  const crop = CROPS[activeSeason.cropId] || CROPS.maize;
+  const daysSinceSowing = daysBetweenDates(activeSeason.sowingDate);
+  const seasonExpenses = useMemo(() => computeSeasonExpenses(activeSeason), [activeSeason]);
+  const openHealthCount = (activeSeason.healthCases || []).filter((c) => c.status !== 'Resolved').length;
 
   useEffect(() => {
     if (isOfflineEffective || !activeField) return;
@@ -82,9 +83,7 @@ export default function App() {
       .then((res) => {
         if (!cancelled) setWeather(res);
       })
-      .catch(() => {
-        // Keep cached weather quietly
-      })
+      .catch(() => {})
       .finally(() => {
         if (!cancelled) setWeatherLoading(false);
       });
@@ -97,69 +96,195 @@ export default function App() {
     if (!navigator.geolocation) return;
     setWeatherLoading(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCustomCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
-      },
-      () => {
-        setWeatherLoading(false);
-      },
+      (pos) => setCustomCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () => setWeatherLoading(false),
       { timeout: 6000 }
     );
   };
 
-  const updateActiveField = (updater) => {
-    setFields((prev) => prev.map((f) => (f.id === activeField.id ? updater(f) : f)));
+  const updateActiveSeason = (updater) => {
+    setFields((prev) =>
+      prev.map((f) =>
+        f.id === activeField.id
+          ? {
+              ...f,
+              seasons: f.seasons.map((s) => (s.id === activeSeason.id ? updater(s) : s)),
+            }
+          : f
+      )
+    );
   };
 
-  const handleCreateField = ({ name, cropId, district, areaKatha, sowingDate }) => {
+  const handleCreateField = ({ name, cropId, variety, district, areaKatha, sowingDate }) => {
+    const firstStage = getStageDefinitions(cropId)[0];
+    const newFieldId = `field-${Date.now()}`;
+    const newSeasonId = 'season-01';
     const newField = {
-      id: `field-${Date.now()}`,
+      id: newFieldId,
       name,
-      cropId,
       district,
       areaKatha,
-      sowingDate,
-      confirmedStage: 'Germination',
       isDemo: false,
+      seasons: [
+        {
+          id: newSeasonId,
+          label: `${CROPS[cropId]?.name.split(' ')[0] || cropId} · 2026–27 Season`,
+          cropId,
+          variety: variety || 'Standard',
+          sowingDate,
+          confirmedStageId: firstStage.id,
+          stageVisits: {
+            [firstStage.id]: { enteredAt: sowingDate, completedChecks: [] },
+          },
+          tasks: [],
+          events: [
+            {
+              id: `evt-${Date.now()}`,
+              date: sowingDate,
+              stageId: firstStage.id,
+              type: 'sowing',
+              title: 'Field & Season Created',
+              notes: `Started ${CROPS[cropId]?.name || cropId} (${variety}) in ${district}.`,
+              costINR: 0,
+              expenseCategory: null,
+              imageDataUrl: '',
+            },
+          ],
+          healthCases: [],
+          harvestConfig: {
+            moistureEnabled: true,
+            ...SCENARIO_PRESETS[0].input,
+            cropId,
+            district,
+          },
+        },
+      ],
+    };
+    setFields((prev) => [newField, ...prev]);
+    setActiveFieldId(newFieldId);
+    setCustomCoords(null);
+    navigate(`/fields/${newFieldId}/seasons/${newSeasonId}/stages/${firstStage.id}`);
+  };
+
+  const handleToggleChecklist = (stageId, item) => {
+    updateActiveSeason((s) => {
+      const visit = s.stageVisits?.[stageId] || { enteredAt: new Date().toISOString().slice(0, 10), completedChecks: [] };
+      const exists = visit.completedChecks.includes(item);
+      const nextChecks = exists
+        ? visit.completedChecks.filter((c) => c !== item)
+        : [...visit.completedChecks, item];
+      return {
+        ...s,
+        stageVisits: {
+          ...(s.stageVisits || {}),
+          [stageId]: { ...visit, completedChecks: nextChecks },
+        },
+      };
+    });
+  };
+
+  const handleAddTask = (taskPayload, completeImmediately = false) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const newTask = {
+      id: `task-${Date.now()}`,
+      ...taskPayload,
+      completedAt: completeImmediately ? today : undefined,
+    };
+
+    updateActiveSeason((s) => {
+      const nextEvents = completeImmediately
+        ? [
+            {
+              id: `evt-${Date.now()}`,
+              date: today,
+              stageId: taskPayload.stageId,
+              type: 'activity',
+              title: `Completed: ${taskPayload.title}`,
+              notes: `${taskPayload.why} (${taskPayload.sourceLabel})`,
+              costINR: 0,
+              expenseCategory: null,
+              imageDataUrl: '',
+            },
+            ...(s.events || []),
+          ]
+        : s.events || [];
+
+      return {
+        ...s,
+        tasks: [newTask, ...(s.tasks || [])],
+        events: nextEvents,
+      };
+    });
+  };
+
+  const handleUpdateTaskStatus = (taskId, nextStatus) => {
+    const today = new Date().toISOString().slice(0, 10);
+    updateActiveSeason((s) => {
+      const target = (s.tasks || []).find((t) => t.id === taskId);
+      const nextTasks = (s.tasks || []).map((t) =>
+        t.id === taskId ? { ...t, status: nextStatus, completedAt: nextStatus === 'completed' ? today : t.completedAt } : t
+      );
+      const nextEvents =
+        nextStatus === 'completed' && target
+          ? [
+              {
+                id: `evt-${Date.now()}`,
+                date: today,
+                stageId: target.stageId,
+                type: 'activity',
+                title: `Completed: ${target.title}`,
+                notes: `${target.why} (${target.sourceLabel})`,
+                costINR: 0,
+                expenseCategory: null,
+                imageDataUrl: '',
+              },
+              ...(s.events || []),
+            ]
+          : s.events || [];
+
+      return { ...s, tasks: nextTasks, events: nextEvents };
+    });
+  };
+
+  const handleConfirmNextStage = (nextStageId) => {
+    const today = new Date().toISOString().slice(0, 10);
+    updateActiveSeason((s) => ({
+      ...s,
+      confirmedStageId: nextStageId,
+      stageVisits: {
+        ...(s.stageVisits || {}),
+        [nextStageId]: s.stageVisits?.[nextStageId] || { enteredAt: today, completedChecks: [] },
+      },
       events: [
         {
           id: `evt-${Date.now()}`,
-          date: sowingDate,
-          type: 'sowing',
-          title: 'Field Created & Sowing Recorded',
-          notes: `Sown ${CROPS[cropId]?.name || 'crop'} in ${district} (${areaKatha} Katha).`,
-          stage: 'Germination',
+          date: today,
+          stageId: nextStageId,
+          type: 'activity',
+          title: `Farmer Confirmed Transition to Stage: ${nextStageId}`,
+          notes: 'Stage transition confirmed manually based on field inspection.',
           costINR: 0,
           expenseCategory: null,
           imageDataUrl: '',
         },
+        ...(s.events || []),
       ],
-      healthCases: [],
-      harvestConfig: {
-        moistureEnabled: true,
-        ...SCENARIO_PRESETS[0].input,
-        cropId,
-        district,
-      },
-    };
-    setFields((prev) => [newField, ...prev]);
-    setActiveFieldId(newField.id);
-    setCustomCoords(null);
-    navigate('/journey');
-  };
-
-  const handleAddEvent = (eventPayload) => {
-    updateActiveField((f) => ({
-      ...f,
-      events: [{ id: `evt-${Date.now()}`, ...eventPayload }, ...(f.events || [])],
     }));
   };
 
-  const handleCreateHealthCase = ({ title, notes, images, aiAssessment }) => {
+  const handleAddEvent = (eventPayload) => {
+    updateActiveSeason((s) => ({
+      ...s,
+      events: [{ id: `evt-${Date.now()}`, ...eventPayload }, ...(s.events || [])],
+    }));
+  };
+
+  const handleCreateHealthCase = ({ stageId, title, notes, images, aiAssessment }) => {
     const today = new Date().toISOString().slice(0, 10);
-    const caseId = `HC-${String((activeField.healthCases?.length || 0) + 5).padStart(3, '0')}`;
+    const caseId = `HC-${String((activeSeason.healthCases?.length || 0) + 5).padStart(3, '0')}`;
     const newCase = {
       id: caseId,
+      stageId: stageId || activeSeason.confirmedStageId,
       title,
       status: 'Monitoring',
       openedDate: today,
@@ -167,48 +292,51 @@ export default function App() {
       intervention: null,
       followUp: null,
     };
-    updateActiveField((f) => ({
-      ...f,
-      healthCases: [newCase, ...(f.healthCases || [])],
+    updateActiveSeason((s) => ({
+      ...s,
+      healthCases: [newCase, ...(s.healthCases || [])],
       events: [
         {
           id: `evt-${Date.now()}`,
           date: today,
+          stageId: newCase.stageId,
           type: 'health_observation',
           title: `${caseId} Opened: ${title}`,
           notes,
-          stage: f.confirmedStage,
           costINR: 0,
           expenseCategory: null,
           imageDataUrl: images?.[0] || '',
         },
-        ...(f.events || []),
+        ...(s.events || []),
       ],
     }));
   };
 
   const handleRecordIntervention = (caseId, { actionTaken, costINR }) => {
     const today = new Date().toISOString().slice(0, 10);
-    updateActiveField((f) => ({
-      ...f,
-      healthCases: (f.healthCases || []).map((hc) =>
-        hc.id === caseId ? { ...hc, intervention: { date: today, actionTaken, costINR } } : hc
-      ),
-      events: [
-        {
-          id: `evt-${Date.now()}`,
-          date: today,
-          type: 'expense',
-          title: `${caseId} Intervention`,
-          notes: actionTaken,
-          stage: f.confirmedStage,
-          costINR,
-          expenseCategory: 'Crop Care',
-          imageDataUrl: '',
-        },
-        ...(f.events || []),
-      ],
-    }));
+    updateActiveSeason((s) => {
+      const target = (s.healthCases || []).find((c) => c.id === caseId);
+      return {
+        ...s,
+        healthCases: (s.healthCases || []).map((hc) =>
+          hc.id === caseId ? { ...hc, intervention: { date: today, actionTaken, costINR } } : hc
+        ),
+        events: [
+          {
+            id: `evt-${Date.now()}`,
+            date: today,
+            stageId: target?.stageId || s.confirmedStageId,
+            type: 'expense',
+            title: `${caseId} Intervention`,
+            notes: actionTaken,
+            costINR,
+            expenseCategory: 'Crop Care',
+            imageDataUrl: '',
+          },
+          ...(s.events || []),
+        ],
+      };
+    });
   };
 
   const handleRecordFollowUp = (caseId, { notes, imageDataUrl, visualComparison }) => {
@@ -219,32 +347,31 @@ export default function App() {
       worsened: 'Worsened (Consult KVK)',
       unclear: 'Follow-Up Logged',
     };
-    updateActiveField((f) => ({
-      ...f,
-      healthCases: (f.healthCases || []).map((hc) =>
-        hc.id === caseId
-          ? {
-              ...hc,
-              status: statusMap[visualComparison?.trend] || 'Follow-Up Logged',
-              followUp: { date: today, notes, imageDataUrl, visualComparison },
-            }
-          : hc
-      ),
-      events: [
-        {
-          id: `evt-${Date.now()}`,
-          date: today,
-          type: 'health_observation',
-          title: `${caseId} Follow-Up Photo`,
-          notes,
-          stage: f.confirmedStage,
-          costINR: 0,
-          expenseCategory: null,
-          imageDataUrl,
-        },
-        ...(f.events || []),
-      ],
-    }));
+    updateActiveSeason((s) => {
+      const target = (s.healthCases || []).find((c) => c.id === caseId);
+      return {
+        ...s,
+        healthCases: (s.healthCases || []).map((hc) =>
+          hc.id === caseId
+            ? { ...hc, status: statusMap[visualComparison?.trend] || 'Follow-Up Logged', followUp: { date: today, notes, imageDataUrl, visualComparison } }
+            : hc
+        ),
+        events: [
+          {
+            id: `evt-${Date.now()}`,
+            date: today,
+            stageId: target?.stageId || s.confirmedStageId,
+            type: 'health_observation',
+            title: `${caseId} Follow-Up Photo`,
+            notes,
+            costINR: 0,
+            expenseCategory: null,
+            imageDataUrl,
+          },
+          ...(s.events || []),
+        ],
+      };
+    });
   };
 
   const handleSyncQueue = async () => {
@@ -259,7 +386,7 @@ export default function App() {
             text: item.text,
             imageBase64: item.imageBase64 || '',
             mimeType: item.mimeType || 'image/png',
-            currentCropId: item.cropId || activeField.cropId,
+            currentCropId: item.cropId || activeSeason.cropId,
           }),
         });
         if (resp.ok) setOfflineQueue(removeQueuedOffer(item.id));
@@ -273,17 +400,18 @@ export default function App() {
     <AppShell
       fields={fields}
       activeField={activeField}
+      activeSeason={activeSeason}
       onSelectField={(id) => {
         setActiveFieldId(id);
         setCustomCoords(null);
       }}
       onCreateField={handleCreateField}
-      onUpdateStage={(stage) => updateActiveField((f) => ({ ...f, confirmedStage: stage }))}
       onResetDemo={() => {
         const demo = resetToDemoFields();
         setFields(demo);
         setActiveFieldId(demo[0].id);
         setCustomCoords(null);
+        navigate('/');
       }}
       openHealthCount={openHealthCount}
       seasonTotalINR={seasonExpenses.totalINR}
@@ -301,6 +429,7 @@ export default function App() {
           element={
             <OverviewPage
               field={activeField}
+              season={activeSeason}
               crop={crop}
               daysSinceSowing={daysSinceSowing}
               seasonExpenses={seasonExpenses}
@@ -309,17 +438,20 @@ export default function App() {
           }
         />
         <Route
-          path="/journey"
+          path="/fields/:fieldId/seasons/:seasonId/stages/:stageId"
           element={
-            <JourneyPage
-              field={activeField}
-              crop={crop}
-              daysSinceSowing={daysSinceSowing}
-              seasonExpenses={seasonExpenses}
+            <StageWorkspace
+              fields={fields}
               weather={weather}
               isOfflineEffective={isOfflineEffective}
+              onToggleChecklist={handleToggleChecklist}
+              onAddTask={handleAddTask}
+              onUpdateTaskStatus={handleUpdateTaskStatus}
               onAddEvent={handleAddEvent}
-              onUpdateStage={(stage) => updateActiveField((f) => ({ ...f, confirmedStage: stage }))}
+              onConfirmNextStage={handleConfirmNextStage}
+              onCreateHealthCase={handleCreateHealthCase}
+              onRecordIntervention={handleRecordIntervention}
+              onRecordFollowUp={handleRecordFollowUp}
             />
           }
         />
@@ -328,6 +460,7 @@ export default function App() {
           element={
             <HealthPage
               field={activeField}
+              season={activeSeason}
               crop={crop}
               daysSinceSowing={daysSinceSowing}
               isOfflineEffective={isOfflineEffective}
@@ -342,6 +475,7 @@ export default function App() {
           element={
             <LedgerPage
               field={activeField}
+              season={activeSeason}
               seasonExpenses={seasonExpenses}
               onAddExpense={handleAddEvent}
             />
@@ -352,6 +486,7 @@ export default function App() {
           element={
             <HarvestPage
               field={activeField}
+              season={activeSeason}
               seasonExpenses={seasonExpenses}
               weather={weather}
               isOfflineEffective={isOfflineEffective}
@@ -374,7 +509,7 @@ export default function App() {
                 )
               }
               onClearHistory={() => setBatchHistory(clearBatchHistory())}
-              onUpdateHarvestConfig={(nextCfg) => updateActiveField((f) => ({ ...f, harvestConfig: nextCfg }))}
+              onUpdateHarvestConfig={(nextCfg) => updateActiveSeason((s) => ({ ...s, harvestConfig: nextCfg }))}
             />
           }
         />
@@ -383,6 +518,7 @@ export default function App() {
           element={
             <AdvisoryPage
               field={activeField}
+              season={activeSeason}
               crop={crop}
               daysSinceSowing={daysSinceSowing}
               seasonExpenses={seasonExpenses}
@@ -390,7 +526,7 @@ export default function App() {
               weatherLoading={weatherLoading}
               onSelectDistrict={(d) => {
                 setCustomCoords(null);
-                updateActiveField((f) => ({ ...f, district: d }));
+                setFields((prev) => prev.map((f) => (f.id === activeField.id ? { ...f, district: d } : f)));
               }}
               onRequestGps={handleRequestGps}
               isOfflineEffective={isOfflineEffective}

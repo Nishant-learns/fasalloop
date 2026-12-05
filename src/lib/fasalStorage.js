@@ -1,17 +1,19 @@
 import { createDemoFields } from './fasalData.js';
 
-const FIELDS_KEY = 'fasalloop_fields_v2';
-const ACTIVE_FIELD_KEY = 'fasalloop_active_field_v2';
+const FIELDS_KEY = 'fasalloop_os_fields_v3';
+const ACTIVE_FIELD_KEY = 'fasalloop_os_active_field_v3';
 
 export function loadFields() {
   try {
     const raw = localStorage.getItem(FIELDS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].seasons) {
+        return parsed;
+      }
     }
   } catch {
-    // ignore
+    // fallback
   }
   const demo = createDemoFields();
   saveFields(demo);
@@ -22,7 +24,7 @@ export function saveFields(fields) {
   try {
     localStorage.setItem(FIELDS_KEY, JSON.stringify(fields));
   } catch {
-    // ignore quota errors
+    // ignore
   }
 }
 
@@ -51,17 +53,17 @@ export function resetToDemoFields() {
   return demo;
 }
 
-export function computeSeasonExpenses(field) {
-  if (!field) return { totalINR: 0, byCategory: {}, items: [] };
+export function computeSeasonExpenses(seasonOrContainer) {
+  const events = seasonOrContainer?.events || [];
   const items = [];
-
-  for (const evt of field.events || []) {
+  for (const evt of events) {
     const cost = Number(evt.costINR) || 0;
     if (cost > 0) {
       items.push({
         id: evt.id,
         date: evt.date,
         title: evt.title,
+        stageId: evt.stageId || '',
         category: evt.expenseCategory || 'Other',
         costINR: cost,
       });

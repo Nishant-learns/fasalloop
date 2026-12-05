@@ -8,6 +8,7 @@ import AiBriefAndHistory from '../components/AiBriefAndHistory.jsx';
 
 export default function HarvestPage({
   field,
+  season,
   seasonExpenses,
   weather,
   isOfflineEffective,
@@ -20,7 +21,7 @@ export default function HarvestPage({
   onClearHistory,
   onUpdateHarvestConfig,
 }) {
-  const input = field.harvestConfig;
+  const input = season.harvestConfig;
 
   const effectiveInput = useMemo(() => {
     if (input.moistureEnabled === false) {
@@ -52,18 +53,17 @@ export default function HarvestPage({
 
   return (
     <div className="space-y-5">
-      {/* Season P&L Banner */}
       <section className="rounded-xl bg-ledger-surface border border-ledger-border p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-lg sm:text-xl font-extrabold text-ledger-ink">
-            Harvest Economics &amp; Parchi Audit ({field.name})
+            Harvest &amp; Market — {field.name} ({season.label})
           </h1>
           <p className="text-xs sm:text-sm text-ledger-muted">
-            Compare buyer offers, deductions, optional moisture shrinkage, and net season profit after recorded expenses.
+            Compare buyer offers, deductions, optional moisture shrinkage, and net season profit after all recorded expenses.
           </p>
           {weather?.windows?.dryingWindow && (
             <p className="text-xs font-semibold text-ledger-forest pt-1">
-              Weather Drying Check ({weather.locationLabel}): {weather.windows.dryingWindow.label} — {weather.windows.dryingWindow.detail}
+              Weather Drying Check ({weather.locationLabel}): {weather.windows.dryingWindow.label}
             </p>
           )}
         </div>
@@ -94,7 +94,7 @@ export default function HarvestPage({
             onChange={(e) => handleFieldChange('moistureEnabled', e.target.checked)}
             className="w-4 h-4 accent-ledger-forest rounded"
           />
-          Enable Moisture-Meter Weight Adjustment (Optional — uncheck if selling without a meter reading)
+          Enable Moisture-Meter Weight Adjustment (Optional)
         </label>
 
         <div className="flex flex-wrap gap-2">
