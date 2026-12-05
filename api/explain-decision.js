@@ -1,4 +1,5 @@
 import { callGeminiJson } from './_gemini.js';
+import { requirePostMethod } from './_security.js';
 
 const SYSTEM_PROMPT = `You are FasalLoop's Post-Harvest Financial & Storage Decision Advisor for Bihar farmers.
 You receive pre-computed, verified numbers from a deterministic grain calculator.
@@ -15,13 +16,11 @@ Strict Rules:
 }`;
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+  if (!requirePostMethod(req, res)) return;
 
   try {
     const { analysisSummary } = req.body || {};
-    if (!analysisSummary) {
+    if (!analysisSummary || typeof analysisSummary !== 'object') {
       return res.status(400).json({ error: 'Missing analysisSummary payload.' });
     }
 

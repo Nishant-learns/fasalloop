@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { compressImageFile, getSampleParchiImage } from '../lib/sampleParchi.js';
 import { parseOfferOfflineHeuristic } from '../lib/offlineHeuristic.js';
+import { startVoiceDictation } from '../lib/speech.js';
+import { postJson } from '../lib/apiClient.js';
 
 const SAMPLE_QUOTES = [
   'Trader Ramesh in Katihar offering Rs 2220/qtl as-is for 20 qtl maize at 20% moisture, or Rs 2560/qtl if dried to 14%. Asking 1.5 kg karda per 50 kg bag. Tempo bhada Rs 800, sukhai Rs 30/qtl.',
@@ -43,23 +45,13 @@ export default function OfferParserPanel({ cropId, isOfflineEffective, onApplyFi
   const fileInputRef = useRef(null);
 
   const handleVoiceInput = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setError('Voice dictation is not supported in this browser. Type or paste the quote instead.');
-      return;
-    }
     setError('');
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-IN';
     setListening(true);
-    recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript || '';
-      setQuoteText((prev) => (prev ? `${prev} ${transcript}` : transcript));
-      setListening(false);
-    };
-    recognition.onerror = () => setListening(false);
-    recognition.onend = () => setListening(false);
-    recognition.start();
+    startVoiceDictation({
+      onTranscript: (t) => setQuoteText((prev) => (prev ? `${prev} ${t}` : t)),
+      onError: (msg) => setError(msg),
+      onEnd: () => setListening(false),
+    });
   };
 
   const handleFileUpload = async (e) => {
@@ -101,18 +93,12 @@ export default function OfferParserPanel({ cropId, isOfflineEffective, onApplyFi
     }
 
     try {
-      const resp = await fetch('/api/parse-offer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: activeText,
-          imageBase64: activeImage?.dataUrl || '',
-          mimeType: activeImage?.mimeType || 'image/jpeg',
-          currentCropId: cropId,
-        }),
+      const data = await postJson('/api/parse-offer', {
+        text: activeText,
+        imageBase64: activeImage?.dataUrl || '',
+        mimeType: activeImage?.mimeType || 'image/jpeg',
+        currentCropId: cropId,
       });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Audit failed');
       setResult(data);
     } catch (err) {
       setResult(parseOfferOfflineHeuristic(activeText, cropId));

@@ -3,7 +3,7 @@
 [![CI Status](https://github.com/Nishant-learns/fasalloop/actions/workflows/ci.yml/badge.svg)](https://github.com/Nishant-learns/fasalloop/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-143325?style=flat-square)
 ![Vite](https://img.shields.io/badge/Vite-6-C98A12?style=flat-square)
-![Tests](https://img.shields.io/badge/Unit_Tests-12_Passing-15803D?style=flat-square)
+![Tests](https://img.shields.io/badge/Unit_Tests-16_Passing-15803D?style=flat-square)
 ![Offline](https://img.shields.io/badge/Offline_Ready-0_Kbps-1E4A36?style=flat-square)
 
 **Live Deployed Portal:** https://fasalloop.vercel.app  
@@ -76,17 +76,18 @@ flowchart TD
 
 | Engineering Principle | Implementation in FasalLoop | Location |
 |---|---|---|
+| **Separation of State & Routing** | Centralized store hook manages fields, seasons, offline queues, and weather separately from routing UI; global `ErrorBoundary` + 404 recovery guard runtime safety. | [`useFasalStore.js`](src/hooks/useFasalStore.js), [`ErrorBoundary.jsx`](src/components/ErrorBoundary.jsx) |
+| **Shared Client Utilities** | Unified `postJson` API wrapper (with timeouts) and shared `startVoiceDictation` speech helper eliminate duplicated logic across panels. | [`apiClient.js`](src/lib/apiClient.js), [`speech.js`](src/lib/speech.js) |
 | **Crop-Specific Lifecycle Polymorphism** | Separate stage definitions configured cleanly per crop (e.g., Wheat *Crown Root Initiation* vs. Maize *Tasseling & Silking*). | [`stageDefinitions.js`](src/lib/stageDefinitions.js) |
-| **Single Reusable Stage Template** | One `StageWorkspace` component renders all 8 contextual stage sections dynamically from route params and config—zero duplicated stage pages. | [`StageWorkspace.jsx`](src/pages/StageWorkspace.jsx) |
+| **Single Reusable Stage Template** | One `StageWorkspace` component renders all contextual stage sections dynamically from route params and config—zero duplicated stage pages. | [`StageWorkspace.jsx`](src/pages/StageWorkspace.jsx) |
 | **Deterministic Accounting & Physics** | Grain shrinkage, *karda* deductions, break-even pricing, and season P&L execute purely in unit-tested JS. | [`moistureMath.js`](src/lib/moistureMath.js) |
-| **Zero-Network Resilience** | Pre-cached PWA shell (`sw.js`), `localStorage` persistence, client image compression, and heuristic fallbacks operate at `0 Kbps`. | [`offlineHeuristic.js`](src/lib/offlineHeuristic.js) |
 
 ---
 
 ## Security, Privacy & Verified Data Boundaries
 
-- **Server-Side Input Hardening ([`api/_security.js`](api/_security.js)):** Enforces image MIME allowlisting (`JPEG`, `PNG`, `WEBP`), strips control characters, bounds text length (`4,000` chars), and caps base64 uploads (`2.5 MB`).
-- **Defense-in-Depth HTTP Headers ([`vercel.json`](vercel.json)):** Configures `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `X-XSS-Protection: 1; mode=block`, `Referrer-Policy: strict-origin-when-cross-origin`, and scoped `Permissions-Policy`.
+- **Server-Side Input Hardening ([`api/_security.js`](api/_security.js)):** Enforces `POST`-only checks (`requirePostMethod`), image MIME allowlisting (`JPEG`, `PNG`, `WEBP`), control-character sanitization, bounded text lengths, and `2.5 MB` upload caps across all API routes.
+- **Defense-in-Depth HTTP Headers ([`vercel.json`](vercel.json)):** Configures `Strict-Transport-Security` (HSTS), `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `X-XSS-Protection: 1; mode=block`, `Referrer-Policy`, and `Permissions-Policy`.
 - **Key Isolation:** `OPENROUTER_API_KEY` and `GEMINI_API_KEY` live strictly in server environment variables—never bundled into frontend JavaScript.
 - **Data Integrity & Honest Demo Markers:** Real Open-Meteo forecasts, Google News RSS headlines, and PIB GoI 2026–27 MSPs (`Maize ₹2,410/qtl`, `Paddy ₹2,441/qtl`, `Wheat ₹2,585/qtl`) are kept distinct from clearly marked sample demo field records and sample reference images in [`public/images/`](public/images).
 
@@ -99,14 +100,15 @@ flowchart TD
 | **Perceivable** | High-contrast Harvest Ledger palette (`#143325` forest, `#F2B830` AAA gold on dark surfaces, `#F7F5EE` stone paper), `tabular-nums` ledger alignment, and semantic `aria-live="polite"` status announcements. |
 | **Operable** | Skip-to-main-content link, `Escape` drawer dismissal, `:focus-visible` keyboard rings, voice dictation input, and `>= 44px` mobile touch targets. |
 | **Understandable** | Crisp English copy with Hinglish voice/text support, plain explanations (*Why / Trigger / Source*) on every proactive task, and explicit confirmation before AI records save. |
-| **Robust** | Semantic HTML5 landmarks (`role="main"`, `role="navigation"`, `role="complementary"`), lightweight `~104 KB` gzipped JS bundle, and `0-Kbps` offline fallback. |
+| **Robust** | Semantic HTML5 landmarks (`role="main"`, `role="navigation"`, `role="complementary"`), accessible 404 fallback ([`NotFoundPage.jsx`](src/pages/NotFoundPage.jsx)), and `0-Kbps` offline fallback. |
 
 ---
 
 ## Testing, CI/CD & Quality Assurance
 
-- **Unit Test Suite ([`tests/core.test.js`](tests/core.test.js)):** Automated tests covering ICAR grain shrinkage math, *karda* weight cuts, break-even pricing, 3-crop stage divergence, reactive task rules, weather suitability thresholds, offline heuristics, expense aggregation, and API security guards.
-- **Continuous Integration ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** Automatically executes `npm ci`, `npm test`, and `npm run build` on every push to `main`.
+- **16 Automated Unit & API Contract Tests ([`tests/core.test.js`](tests/core.test.js), [`tests/api.test.js`](tests/api.test.js)):** Covers grain shrinkage math, *karda* cuts, break-even pricing, 3-crop stage divergence, task deduplication, weather thresholds, offline heuristics, expense totals, and HTTP `405`/`400`/MIME endpoint contracts.
+- **ESLint Code Quality ([`eslint.config.js`](eslint.config.js)):** Enforces clean code checks across `src/`, `api/`, `tests/`, and `public/sw.js`.
+- **Continuous Integration ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):** Automatically runs `npm ci`, `npm run lint`, `npm test`, and `npm run build` on every push to `main`.
 
 ## Local Setup
 
